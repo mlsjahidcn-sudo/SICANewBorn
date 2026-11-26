@@ -75,14 +75,15 @@ interface AdminCounsellingResponse {
     confirmedUpcoming: number;
     completed: number;
     total: number;
+    needsOutcome: number;
   };
 }
 
-type Scope = 'upcoming' | 'past' | 'all';
-const SCOPES: Scope[] = ['upcoming', 'past', 'all'];
+type Scope = 'upcoming' | 'past' | 'all' | 'needsOutcome';
+const SCOPES: Scope[] = ['upcoming', 'past', 'all', 'needsOutcome'];
 const STATUS_FILTERS = ['all', ...COUNSELLING_BOOKING_STATUSES] as const;
 
-type ConfirmAction = 'Cancelled' | 'No-show';
+type ConfirmAction = 'Cancelled' | 'No-show' | 'Completed';
 
 // Phase 152 (#19): a Confirmed or Proposed slot within 2h of now
 // gets a "student may already be waiting" warning when the admin
@@ -98,6 +99,15 @@ type ConfirmAction = 'Cancelled' | 'No-show';
 function isWithinLeadWindow(slotStartIso: string, nowMs: number = Date.now()): boolean {
   const ms = new Date(slotStartIso).getTime() - nowMs;
   return Number.isFinite(ms) && ms > 0 && ms <= 2 * 60 * 60 * 1000;
+}
+
+// An outcome (Completed / No-show) can be recorded for a Confirmed
+// booking at any time, and for a Pending one once its slot has started —
+// the team often holds the call without confirming in the system first.
+// Module-scope for the same react-hooks/purity reason as above.
+function canRecordOutcome(booking: CounsellingBooking, nowMs: number = Date.now()): boolean {
+  if (booking.status === 'Confirmed') return true;
+  return booking.status === 'Pending' && new Date(booking.slotStart).getTime() <= nowMs;
 }
 
 export default function AdminCounsellingPage() {
@@ -146,6 +156,9 @@ export default function AdminCounsellingPage() {
   // admin must leave a note ≥ 20 chars (forwarded into the cancel
   // email so the student knows why). Reset on every dialog close.
   const [confirmActionNotes, setConfirmActionNotes] = useState('');
+  // Completed / No-show only: whether the student gets the automatic
+  // outcome email. Off by default — the team follows up by hand.
+  const [notifyStudent, setNotifyStudent] = useState(false);
   const [acting, setActing] = useState(false);
 
   // Phase 124: reschedule modal — reuses /api/counselling/slots to pick
@@ -278,6 +291,18 @@ export default function AdminCounsellingPage() {
     } finally {
       setActing(false);
     }
+  };
+
+  const openConfirmAction = (booking: CounsellingBooking, action: ConfirmAction) => {
+    setConfirmActionNotes('');
+    setNotifyStudent(false);
+    setConfirmAction({ booking, action });
+  };
+
+  const closeConfirmAction = () => {
+    setConfirmAction(null);
+    setConfirmActionNotes('');
+    setNotifyStudent(false);
   };
 
   const handleStatusAction = async (booking: CounsellingBooking, status: CounsellingBookingStatus) => {
@@ -492,6 +517,13 @@ export default function AdminCounsellingPage() {
       ]
     : [];
 
+  const showNeedsOutcome = () => {
+    setStatusFilter('all');
+    setScope('needsOutcome');
+    setPage(1);
+    setView('list');
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -513,7 +545,7 @@ export default function AdminCounsellingPage() {
 
       {/* Stat cards */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {statCards.map((card) => (
             <Card key={card.label}>
               <CardContent className="p-4">
@@ -522,6 +554,20 @@ export default function AdminCounsellingPage() {
               </CardContent>
             </Card>
           ))}
+          {/* Past calls with no outcome recorded — clicking opens that list. */}
+          <button
+            type="button"
+            onClick={showNeedsOutcome}
+            aria-pressed={scope === 'needsOutcome' && view === 'list'}
+            className={`text-left border bg-white p-4 transition-colors hover:border-[#9B1B30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9B1B30] ${
+              scope === 'needsOutcome' && view === 'list' ? 'border-[#9B1B30]' : 'border-gray-200'
+            }`}
+          >
+            <div className={`text-2xl font-bold ${stats.needsOutcome > 0 ? 'text-[#9B1B30]' : 'text-gray-400'}`}>
+              {stats.needsOutcome}
+            </div>
+            <div className="text-xs text-gray-500 mt-1">{t('adminCounselling.statNeedsOutcome')}</div>
+          </button>
         </div>
       )}
 
@@ -681,8 +727,8 @@ export default function AdminCounsellingPage() {
                               {t('adminCounselling.actionConfirm')}
                             </DropdownMenuItem>
                           )}
-                          {b.status === 'Confirmed' && (
-                            <DropdownMenuItem onClick={() => void handleStatusAction(b, 'Completed')}>
+                          {canRecordOutcome(b) && (
+                            <DropdownMenuItem onClick={() => openConfirmAction(b, 'Completed')}>
                               <CheckCircle2 className="h-4 w-4 mr-2" />
                               {t('adminCounselling.actionComplete')}
                             </DropdownMenuItem>
@@ -711,16 +757,16 @@ export default function AdminCounsellingPage() {
                           <DropdownMenuSeparator />
                           {b.status !== 'Cancelled' && (
                             <DropdownMenuItem
-                              onClick={() => setConfirmAction({ booking: b, action: 'Cancelled' })}
+                              onClick={() => openConfirmAction(b, 'Cancelled')}
                               className="text-red-600 focus:text-red-600"
                             >
                               <XCircle className="h-4 w-4 mr-2" />
                               {t('adminCounselling.actionCancel')}
                             </DropdownMenuItem>
                           )}
-                          {b.status === 'Confirmed' && (
+                          {canRecordOutcome(b) && (
                             <DropdownMenuItem
-                              onClick={() => setConfirmAction({ booking: b, action: 'No-show' })}
+                              onClick={() => openConfirmAction(b, 'No-show')}
                               className="text-red-600 focus:text-red-600"
                             >
                               <UserX className="h-4 w-4 mr-2" />
@@ -781,6 +827,10 @@ export default function AdminCounsellingPage() {
             t={t}
             formatSlot={formatSlot}
             onStatusAction={(b, s) => {
+              if (s === 'Completed') {
+                openConfirmAction(b, 'Completed');
+                return;
+              }
               void handleStatusAction(b, s);
               void loadCalendar();
             }}
@@ -839,19 +889,23 @@ export default function AdminCounsellingPage() {
       {/* Cancel / No-show confirmation */}
       <Dialog
         open={!!confirmAction}
-        onOpenChange={(open) => !open && setConfirmAction(null)}
+        onOpenChange={(open) => !open && closeConfirmAction()}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {confirmAction?.action === 'Cancelled'
                 ? t('adminCounselling.cancelTitle')
-                : t('adminCounselling.noShowTitle')}
+                : confirmAction?.action === 'Completed'
+                  ? t('adminCounselling.completeTitle')
+                  : t('adminCounselling.noShowTitle')}
             </DialogTitle>
             <DialogDescription>
               {confirmAction?.action === 'Cancelled'
                 ? t('adminCounselling.cancelBody')
-                : t('adminCounselling.noShowBody')}
+                : confirmAction?.action === 'Completed'
+                  ? t('adminCounselling.completeBody')
+                  : t('adminCounselling.noShowBody')}
               {' '}
               {confirmAction?.booking.name
                 ? t('adminCounselling.confirmTarget', { name: confirmAction.booking.name })
@@ -881,18 +935,30 @@ export default function AdminCounsellingPage() {
               </label>
             </div>
           )}
+          {confirmAction && confirmAction.action !== 'Cancelled' && (
+            <label className="flex items-start gap-2 text-sm text-[#1B2A4A] cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#1B2A4A]"
+                checked={notifyStudent}
+                onChange={(e) => setNotifyStudent(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">{t('adminCounselling.notifyStudentLabel')}</span>
+                <span className="block text-xs text-gray-500">{t('adminCounselling.notifyStudentHint')}</span>
+              </span>
+            </label>
+          )}
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setConfirmAction(null);
-                setConfirmActionNotes('');
-              }}
-            >
+            <Button variant="outline" onClick={closeConfirmAction}>
               {t('adminCounselling.cancelEdit')}
             </Button>
             <Button
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className={
+                confirmAction?.action === 'Completed'
+                  ? 'bg-[#1B2A4A] hover:bg-[#1B2A4A]/90 text-white'
+                  : 'bg-red-600 hover:bg-red-700 text-white'
+              }
               disabled={
                 acting ||
                 (confirmAction?.action === 'Cancelled' &&
@@ -907,19 +973,36 @@ export default function AdminCounsellingPage() {
                 // PATCH payload (admin_notes) so the student knows why.
                 const isLead = isWithinLeadWindow(confirmAction.booking.slotStart);
                 const trimmedNote = confirmActionNotes.trim();
-                const payload: Record<string, unknown> = { status: confirmAction.action };
+                const { action, booking } = confirmAction;
+                const isOutcome = action !== 'Cancelled';
+                const payload: Record<string, unknown> = { status: action };
                 if (isLead && trimmedNote.length >= 20) {
                   payload.admin_notes = trimmedNote;
                 }
-                const ok = await patchBooking(confirmAction.booking.id, payload);
-                setConfirmAction(null);
-                setConfirmActionNotes('');
-                if (ok) void load();
+                if (isOutcome) payload.notifyStudent = notifyStudent;
+                const sendsEmail = !isOutcome || notifyStudent;
+                const ok = await patchBooking(booking.id, payload);
+                closeConfirmAction();
+                if (ok) {
+                  setToast({
+                    kind: 'ok',
+                    slug: sendsEmail ? `adminCounselling.toast_${action}` : 'adminCounselling.toast_recordedQuiet',
+                  });
+                  if (action === 'Completed') {
+                    track('counselling_completed', { locale, reference: booking.reference });
+                  }
+                  void load();
+                  if (view !== 'list') void loadCalendar();
+                } else {
+                  setToast({ kind: 'err', slug: 'adminCounselling.toastError' });
+                }
               }}
             >
               {confirmAction?.action === 'Cancelled'
                 ? t('adminCounselling.cancelConfirm')
-                : t('adminCounselling.noShowConfirm')}
+                : confirmAction?.action === 'Completed'
+                  ? t('adminCounselling.completeConfirm')
+                  : t('adminCounselling.noShowConfirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

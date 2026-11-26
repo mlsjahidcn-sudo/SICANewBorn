@@ -31,7 +31,13 @@ export const dynamic = 'force-dynamic';
  * GET   /api/admin/counselling/[id]  — full row
  * PATCH /api/admin/counselling/[id]  — { status?, meetingLink?, adminNotes?,
  *                                      slotStartIso?, proposedSlotStartIso?,
- *                                      proposalTtlHours?, clearProposal? }
+ *                                      proposalTtlHours?, clearProposal?,
+ *                                      notifyStudent? }
+ *
+ * notifyStudent: false records a Completed / No-show outcome without
+ * emailing the student (the team follows up by hand). It has no effect
+ * on any other transition — confirmations, cancellations, reschedules
+ * and proposals always email, because the student has to act on them.
  *
  * Phase 114: status moves re-check slot ownership when going to Confirmed.
  * Phase 123: status transitions email the student (Confirmed / Cancelled).
@@ -137,6 +143,11 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
     }
     update.status = body.status;
   }
+
+  if (body.notifyStudent !== undefined && typeof body.notifyStudent !== 'boolean') {
+    return NextResponse.json({ error: 'notifyStudent must be true or false' }, { status: 400 });
+  }
+  const notifyStudent = body.notifyStudent !== false;
 
   if (body.meetingLink !== undefined) {
     // Phase 153 (#24): normalize before the change-detection comparison
@@ -455,7 +466,7 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
         slotStartIso: snapshot.newSlotStartIso,
         locale: snapshot.locale,
       });
-    } else if (nextStatus === 'Completed') {
+    } else if (nextStatus === 'Completed' && notifyStudent) {
       slug = 'counselling.completed';
       sendPromise = sendCounsellingCompleted({
         toEmail: snapshot.email,
@@ -464,7 +475,7 @@ export async function PATCH(request: NextRequest, ctx: { params: Promise<{ id: s
         slotStartIso: snapshot.newSlotStartIso,
         locale: snapshot.locale,
       });
-    } else if (nextStatus === 'No-show') {
+    } else if (nextStatus === 'No-show' && notifyStudent) {
       slug = 'counselling.no_show';
       sendPromise = sendCounsellingNoShow({
         toEmail: snapshot.email,
