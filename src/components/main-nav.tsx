@@ -241,9 +241,9 @@ export function MainNav(): React.JSX.Element {
               icon: Info,
             },
             {
-              // S42: was '/' which silently dropped the user on the home
-              // page without scrolling. Now anchors to the home section.
-              href: '/#why-study-in-china',
+              // The homepage "Why Study in China?" band was removed to
+              // shorten the page; the full answer lives in the guide.
+              href: '/guides/study-in-china#why-study-in-china',
               label: t('nav.about.whyChina'),
               desc: t('nav.about.whyChinaDesc'),
               icon: Compass,

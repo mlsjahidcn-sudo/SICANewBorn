@@ -5,26 +5,14 @@ import type { CSSProperties } from 'react';
 import {
   ArrowRight,
   BookOpen,
-  BrainCircuit,
-  Briefcase,
-  Cpu,
-  DollarSign,
   FileText,
-  Globe,
-  Heart,
   Home,
   MapPin,
-  Languages,
   MessageSquare,
   Plane,
-  Star,
   Trophy,
-  TrendingUp,
-  Wrench,
 } from 'lucide-react';
-import { ConsultationActivity } from '@/components/ConsultationActivity';
 import { GuideIcons } from '@/components/guides/guide-page';
-import { Button } from '@/components/ui/button';
 import { getCatalogCounts } from '@/lib/data-fetcher';
 import { guideCards } from '@/lib/guides/hub-data';
 import { getServerLocale, getServerT } from '@/lib/server-t';
@@ -108,59 +96,6 @@ export async function HomeProof() {
 
   return (
     <>
-      <section
-        id="why-study-in-china"
-        className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8 lg:py-24"
-      >
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <div>
-            <h2 className="text-3xl font-bold text-[#1B2A4A] sm:text-4xl">{t('why.title')}</h2>
-            <div className="mt-8 space-y-6">
-              {[
-                { icon: Star, title: t('why.quality'), desc: t('why.quality.desc') },
-                { icon: DollarSign, title: t('why.affordable'), desc: t('why.affordable.desc') },
-                { icon: Globe, title: t('why.culture'), desc: t('why.culture.desc') },
-                { icon: Briefcase, title: t('why.global'), desc: t('why.global.desc') },
-              ].map((item) => (
-                <div key={item.title} className="flex gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#1B2A4A15]">
-                    <item.icon className="h-5 w-5 text-[#1B2A4A]" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-[#1B2A4A]">{item.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-gray-600">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-6 max-w-xl text-sm leading-relaxed text-[#1B2A4A]">
-              {t('why.trustLine')}
-            </p>
-            <Button
-              asChild
-              variant="outline"
-              className="mt-8 border-[#9B1B30] font-semibold text-[#9B1B30] hover:bg-[#9B1B30] hover:text-white"
-            >
-              <Link href="/about">
-                {t('why.learnMore')}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-          <div className="relative flex items-center justify-center">
-            <Image
-              src="/why-study-china.avif"
-              alt={t('why.title')}
-              width={500}
-              height={400}
-              className="mx-auto w-full max-w-lg"
-              loading="lazy"
-              sizes="(max-width: 768px) 100vw, 500px"
-            />
-          </div>
-        </div>
-      </section>
-
       {stats.length > 0 ? (
         <section className="bg-[#1B2A4A] text-white">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
@@ -190,48 +125,11 @@ export async function HomeProof() {
         </section>
       ) : null}
 
-      <section className="bg-white py-16 lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-center text-3xl font-bold text-[#1B2A4A] sm:text-4xl">
-            {t('fields.title')}
-          </h2>
-          <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {[
-              { icon: Cpu, label: t('fields.cs'), href: '/programs?q=computer%20science' },
-              { icon: Wrench, label: t('fields.engineering'), href: '/programs?q=engineering' },
-              { icon: TrendingUp, label: t('fields.business'), href: '/programs?q=business' },
-              { icon: Heart, label: t('fields.medicine'), href: '/mbbs-in-china' },
-              { icon: BrainCircuit, label: t('fields.ai'), href: '/programs?q=artificial%20intelligence' },
-              { icon: Languages, label: t('fields.languages'), href: '/programs?q=language' },
-            ].map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="group flex flex-col items-center gap-3 border border-gray-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="flex h-14 w-14 items-center justify-center bg-[#1B2A4A12]">
-                  <item.icon className="h-7 w-7 text-[#1B2A4A]" />
-                </div>
-                <span className="text-center text-sm font-semibold text-[#1B2A4A]">{item.label}</span>
-              </Link>
-            ))}
-          </div>
-          <div className="mt-8 text-center">
-            <Link
-              href="/programs"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9B1B30] hover:underline"
-            >
-              {t('fields.viewAll')}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
       <section id="about" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-bold text-[#1B2A4A] sm:text-4xl">{t('sica.title')}</h2>
           <p className="mt-4 leading-relaxed text-gray-600">{t('sica.subtitle')}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[#1B2A4A]">{t('why.trustLine')}</p>
         </div>
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -273,7 +171,6 @@ export async function HomeProof() {
       </section>
 
       <VideoTestimonials location="home" />
-      <ConsultationActivity variant="compact" />
 
       {featuredGuides.length > 0 ? (
         <section className="border-t border-gray-200 bg-[#FAFAF8] py-16 lg:py-20">

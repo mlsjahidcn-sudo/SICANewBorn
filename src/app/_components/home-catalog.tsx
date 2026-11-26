@@ -203,6 +203,15 @@ export async function HomeCatalog() {
     getFeaturedPrograms(CARD_COUNT),
   ]);
 
+  const fieldLinks = [
+    { label: t('fields.cs'), href: '/programs?q=computer%20science' },
+    { label: t('fields.engineering'), href: '/programs?q=engineering' },
+    { label: t('fields.business'), href: '/programs?q=business' },
+    { label: t('fields.medicine'), href: '/mbbs-in-china' },
+    { label: t('fields.ai'), href: '/programs?q=artificial%20intelligence' },
+    { label: t('fields.languages'), href: '/programs?q=language' },
+  ];
+
   return (
     <div data-home-catalog>
       {universities.length > 0 ? (
@@ -251,6 +260,26 @@ export async function HomeCatalog() {
                 />
               ))}
             </div>
+            {/* Replaces the separate "Popular Fields of Study" tile section.
+                Same six destinations (Medicine still goes to the MBBS
+                pillar page), one row instead of a full-height band. */}
+            <nav
+              aria-label={t('home.programs.browseByField')}
+              className="mt-8 flex flex-wrap items-center gap-2"
+            >
+              <span className="mr-1 text-sm font-semibold text-[#1B2A4A]">
+                {t('home.programs.browseByField')}
+              </span>
+              {fieldLinks.map((field) => (
+                <Link
+                  key={field.href}
+                  href={field.href}
+                  className="border border-gray-300 bg-white px-3 py-1.5 text-sm text-[#1B2A4A] transition-colors hover:border-[#9B1B30] hover:text-[#9B1B30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9B1B30]"
+                >
+                  {field.label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </section>
       ) : null}

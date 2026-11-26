@@ -18,11 +18,9 @@ import { PUBLIC_WEBINAR_ENABLED, PUBLIC_WEBINAR_POPUP_ENABLED } from '@/lib/webi
  * don't ship in the initial JS bundle. They only mount after the
  * user scrolls (or clicks, or mouse-leaves) — never on first paint.
  *
- * - Chatbot: 50KB+ tree (ChatWindow + ChatCards + Message) + Lucide
- *   icons + Radix Slot. Only renders when user clicks the bubble.
- * - WhatsAppFloat: tiny but still ships eagerly today.
- * - StickyContact: small floating button with a modal that loads
- *   QR code images on open.
+ * - ContactLauncher: the single floating contact button (WhatsApp,
+ *   AI assistant, WeChat, email). It loads the 50KB+ chatbot tree
+ *   only when a visitor picks the AI assistant.
  * - KitPromoPopup: exit-intent / delayed promo for /china-admission-kit
  *   (replaces ExitIntentPopup counselling overlay). Also mounts on
  *   quiet university/program detail pages.
@@ -34,18 +32,10 @@ import { PUBLIC_WEBINAR_ENABLED, PUBLIC_WEBINAR_POPUP_ENABLED } from '@/lib/webi
  * `loading: () => null` so they don't take any layout space while
  * the chunks load.
  */
-const Chatbot = dynamic(() => import('@/components/ai/Chatbot').then((m) => m.Chatbot), {
-  ssr: false,
-  loading: () => null,
-});
-const StickyContact = dynamic(() => import('@/components/sticky-contact').then((m) => m.StickyContact), {
-  ssr: false,
-  loading: () => null,
-});
-const WhatsAppFloat = dynamic(() => import('@/components/whatsapp-float').then((m) => m.WhatsAppFloat), {
-  ssr: false,
-  loading: () => null,
-});
+const ContactLauncher = dynamic(
+  () => import('@/components/contact-launcher').then((m) => m.ContactLauncher),
+  { ssr: false, loading: () => null },
+);
 const KitPromoPopup = dynamic(() => import('@/components/kit-promo-popup').then((m) => m.KitPromoPopup), {
   ssr: false,
   loading: () => null,
@@ -112,9 +102,7 @@ export function ClientLayout({
             form/dialog interference check. */}
         {PUBLIC_WEBINAR_ENABLED && PUBLIC_WEBINAR_POPUP_ENABLED && <WebinarPromoPopup />}
         {!quiet && <div className={mobileMenuOpen || !hasBrowsed ? 'hidden' : undefined}>
-          <Chatbot autoNudge={false} />
-          <StickyContact />
-          <WhatsAppFloat />
+          <ContactLauncher />
         </div>}
       </div>
     </I18nProvider>

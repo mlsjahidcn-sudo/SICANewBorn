@@ -70,7 +70,9 @@ function ConsultationCtaInner({
             {t('consultationCta.heroKit')}
           </Link>
         </div>
-        <p className="max-w-md text-sm leading-snug text-white/70">
+        {/* Hidden on phones, where the hero already stacks the search box
+            and two full-width buttons; the button label says enough. */}
+        <p className="hidden max-w-md text-sm leading-snug text-white/70 sm:block">
           {t('consultationCta.subtitle')}
         </p>
       </div>

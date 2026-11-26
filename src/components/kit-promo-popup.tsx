@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useI18n } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 import { WEBINAR_CONFIG, isWebinarSessionUpcoming } from '@/lib/webinar-config';
+import { claimPromoSlot } from '@/lib/promo-slot';
 
 /**
  * KitPromoPopup — exit-intent / delayed promo for the China Admission Kit.
@@ -103,6 +104,7 @@ export function KitPromoPopup() {
   const fireOpen = () => {
     if (triggeredRef.current || !eligible) return;
     triggeredRef.current = true;
+    if (!claimPromoSlot('kit')) return;
     markShown();
     setOpen(true);
   };

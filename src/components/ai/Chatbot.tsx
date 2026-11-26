@@ -28,7 +28,25 @@ function shouldNudgeOnPath(pathname: string): boolean {
   return false;
 }
 
-export function Chatbot({ autoNudge = true }: { autoNudge?: boolean } = {}) {
+export interface ChatbotProps {
+  autoNudge?: boolean;
+  /** False when another control opens the chat (the public contact
+   *  launcher): no floating chat button and no nudge are rendered
+   *  while the chat is closed. */
+  showLauncher?: boolean;
+  /** Each increase opens the chat. Lets a parent open it without
+   *  owning its state. */
+  openRequest?: number;
+  /** Called whenever the chat opens or closes (minimised counts as open). */
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function Chatbot({
+  autoNudge = true,
+  showLauncher = true,
+  openRequest = 0,
+  onOpenChange,
+}: ChatbotProps = {}) {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -74,6 +92,16 @@ export function Chatbot({ autoNudge = true }: { autoNudge?: boolean } = {}) {
       // ignore
     }
   };
+
+  // Parent-driven open (contact launcher). Skips the initial 0.
+  useEffect(() => {
+    if (openRequest > 0) handleOpen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRequest]);
+
+  useEffect(() => {
+    onOpenChange?.(isOpen);
+  }, [isOpen, onOpenChange]);
 
   // Phase 81: mobile swipe-down-to-close + desktop Escape key.
   // Swipe handler tracks the touchstart Y position; if the touchend
@@ -121,7 +149,7 @@ export function Chatbot({ autoNudge = true }: { autoNudge?: boolean } = {}) {
       setNudgeOpen(false);
       return;
     }
-    if (!autoNudge || !shouldNudgeOnPath(pathname)) {
+    if (!autoNudge || !showLauncher || !shouldNudgeOnPath(pathname)) {
       setNudgeOpen(false);
       return;
     }
@@ -147,9 +175,10 @@ export function Chatbot({ autoNudge = true }: { autoNudge?: boolean } = {}) {
         timerRef.current = null;
       }
     };
-  }, [pathname, isOpen, autoNudge]);
+  }, [pathname, isOpen, autoNudge, showLauncher]);
 
   if (!isOpen) {
+    if (!showLauncher) return null;
     return (
       <>
         {nudgeOpen && (

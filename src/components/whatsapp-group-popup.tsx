@@ -5,6 +5,7 @@ import { X, MessageCircle, GraduationCap, Newspaper, Calendar, FileText, ArrowRi
 import { usePathname } from 'next/navigation';
 import { track } from '@/lib/analytics';
 import { WHATSAPP_GROUP_URL as WHATSAPP_GROUP_URL_BASE } from '@/lib/contact';
+import { claimPromoSlot } from '@/lib/promo-slot';
 import { PUBLIC_WEBINAR_ENABLED, PUBLIC_WEBINAR_POPUP_ENABLED } from '@/lib/webinar-config';
 import {
   WEBINAR_PROMO_DISMISS_KEY,
@@ -115,7 +116,7 @@ export function WhatsAppGroupPopup() {
     const fire = () => {
       if (triggered) return;
       triggered = true;
-      setVisible(true);
+      if (claimPromoSlot('whatsapp_group')) setVisible(true);
       window.removeEventListener('scroll', onScroll);
       clearTimeout(timer);
     };

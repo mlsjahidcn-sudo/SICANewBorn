@@ -99,18 +99,14 @@ export default async function CounsellingPage({ searchParams }: { searchParams: 
           <p className="mt-5 text-lg text-gray-300 max-w-2xl mx-auto">
             {t('counselling.heroSubtitle')}
           </p>
+          {/* One action only: this page exists to book the free call. The
+              paid Kit is offered once, in the cross-sell band after the FAQ. */}
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <a
               href="#book"
               className="inline-block px-10 py-4 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
             >
               {t('counselling.ctaBook')}
-            </a>
-            <a
-              href="/china-admission-kit?from=counselling-hero"
-              className="inline-block px-8 py-3.5 border border-white/40 text-white font-semibold uppercase tracking-wider text-sm hover:bg-white/10 transition-colors"
-            >
-              {t('kit.ctaBuy')}
             </a>
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm text-gray-300">

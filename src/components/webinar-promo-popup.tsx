@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { claimPromoSlot } from '@/lib/promo-slot';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { X, Megaphone, Calendar, Bell, Clock } from 'lucide-react';
@@ -81,6 +82,7 @@ export function WebinarPromoPopup() {
     if (firedRef.current || !eligible) return;
     if (visitorIsBusy()) return;
     firedRef.current = true;
+    if (!claimPromoSlot('webinar')) return;
     setOpen(true);
     track(
       hasActiveSession ? 'webinar_popup_view' : 'webinar_popup_view_teaser',
