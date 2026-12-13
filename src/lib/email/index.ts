@@ -1086,9 +1086,7 @@ export async function sendCounsellingProposalExpiredAdmin(
       reference: params.reference,
       proposedSlotLabel: params.proposedSlotLabel,
       proposalExpiresAt: proposalExpiresLabel,
-      // Inline import avoided here to keep the email module's import
-      // graph stable; the admin URL is the only env-dependent string.
-      adminUrl: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://studyinchina.academy'}/admin/counselling`,
+      adminUrl: `${SITE_URL}/admin/counselling`,
     },
   });
   return { ...result, to: toEmail || null };

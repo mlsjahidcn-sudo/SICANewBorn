@@ -30,9 +30,26 @@
 
 const FALLBACK = 'https://studyinchina.academy';
 
-/** The canonical site URL (apex domain, no www). */
-export const SITE_URL: string =
-  (process.env.NEXT_PUBLIC_SITE_URL || FALLBACK).replace(/\/+$/, '');
+function resolveSiteUrl(value: string | undefined): string {
+  const configured = value?.trim();
+  if (!configured) return FALLBACK;
+
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(configured)
+    ? configured
+    : 'https://' + configured.replace(/^\/\//, '');
+  try {
+    const url = new URL(candidate);
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password) {
+      return url.origin;
+    }
+  } catch {
+    return FALLBACK;
+  }
+  return FALLBACK;
+}
+
+/** The canonical site origin, with a scheme and no trailing slash. */
+export const SITE_URL: string = resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
 
 /**
  * Convenience helper for code that wants the trailing slash form
