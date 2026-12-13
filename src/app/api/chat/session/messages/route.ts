@@ -26,7 +26,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServer, isSupabaseServerConfigured } from '@/lib/supabase-server';
-import { checkPublicRateLimit, extractClientIp } from '@/lib/rate-limit';
+import { checkPublicRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,7 +95,6 @@ export async function GET(request: NextRequest) {
  * effectively gated to this route.
  */
 export async function POST(request: NextRequest) {
-  const ip = extractClientIp(request);
   const rl = checkPublicRateLimit({
     action: 'public-chat-messages',
     request,

@@ -78,14 +78,20 @@ function req(headers: Record<string, string>): Request {
 }
 
 describe('extractClientIp', () => {
-  it('takes the first x-forwarded-for entry', () => {
-    expect(extractClientIp(req({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' }))).toBe('1.2.3.4');
+  it('keys on the hop our own proxy appended, not the client-claimed first hop', () => {
+    expect(extractClientIp(req({ 'x-forwarded-for': '203.0.113.77, 52.78.22.175' }))).toBe('52.78.22.175');
   });
-  it('falls back to x-real-ip', () => {
-    expect(extractClientIp(req({ 'x-real-ip': '5.6.7.8' }))).toBe('5.6.7.8');
+  it('returns the only hop when the chain has one entry', () => {
+    expect(extractClientIp(req({ 'x-forwarded-for': '1.2.3.4' }))).toBe('1.2.3.4');
   });
-  it('returns "unknown" with no headers', () => {
-    expect(extractClientIp(req({}))).toBe('unknown');
+  it('returns null when the trusted hop is private infrastructure', () => {
+    expect(extractClientIp(req({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' }))).toBeNull();
+  });
+  it('ignores x-real-ip', () => {
+    expect(extractClientIp(req({ 'x-real-ip': '5.6.7.8' }))).toBeNull();
+  });
+  it('returns null with no headers', () => {
+    expect(extractClientIp(req({}))).toBeNull();
   });
 });
 

@@ -119,10 +119,14 @@ export function checkAdminAIRateLimit(
 // through the chatbot endpoint specifically.
 //
 // Limit matches the admin rate for the cheap per-message case: 10
-// messages per 15 minutes per IP. Excludes only obvious internal
-// proxies (Railway-injected `x-forwarded-for` is the source of truth).
+// messages per 15 minutes per IP. The client IP comes from the trusted
+// hop of the `x-forwarded-for` chain (see extractClientIp).
 
 const CHATBOT_LIMIT = 10;
+/** Shared cap used when the client IP cannot be proven — an
+ *  unidentifiable caller must not be able to drain the provider quota
+ *  without bound, and must not be able to 429 everyone else either. */
+export const CHATBOT_GLOBAL_LIMIT = 300;
 const CHATBOT_WINDOW_MS = FIFTEEN_MINUTES_MS;
 
 export type ChatbotRateLimitResult =
@@ -130,22 +134,30 @@ export type ChatbotRateLimitResult =
   | { blocked: true; response: NextResponse };
 
 /**
- * The caller passes the request; we extract the IP from the standard
- * `x-forwarded-for` header chain (the first hop in the comma-separated
- * list is the original client). Falls back to 'unknown' so all
- * headerless callers share one bucket — not perfect but defensible
- * (they're almost certainly localhost / dev tooling).
+ * The caller passes the request; `extractClientIp` resolves the client
+ * from the trusted hop of the `x-forwarded-for` chain. When it returns
+ * `null` (chain shorter than the proxies we trust, or the trusted hop
+ * is our own infrastructure) we fall back to a shared cap rather than
+ * a shared per-IP bucket, so one proxy address can never block every
+ * visitor at once.
  */
 export function checkChatbotRateLimit(
   request: Request,
 ): ChatbotRateLimitResult {
   const ip = extractClientIp(request);
-  const rl = checkRateLimit({
-    action: 'public-chatbot',
-    key: ip,
-    max: CHATBOT_LIMIT,
-    windowMs: CHATBOT_WINDOW_MS,
-  });
+  const rl = ip
+    ? checkRateLimit({
+        action: 'public-chatbot',
+        key: ip,
+        max: CHATBOT_LIMIT,
+        windowMs: CHATBOT_WINDOW_MS,
+      })
+    : checkRateLimit({
+        action: 'public-chatbot',
+        key: '__global__',
+        max: CHATBOT_GLOBAL_LIMIT,
+        windowMs: CHATBOT_WINDOW_MS,
+      });
   if (rl.ok) {
     return { blocked: false, remaining: rl.remaining };
   }

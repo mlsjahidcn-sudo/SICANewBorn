@@ -106,58 +106,103 @@ export function _resetRateLimits(): void {
 // exits); it exists to cap worst-case quota spend, not to shape
 // legit traffic.
 
-/** Provider-specific trusted headers, in priority order. The first
- *  non-empty match wins. Order matters because we trust the
- *  platform's outbound IP more than whatever the client put in
- *  X-Forwarded-For (which the client controls on a direct connection
- *  and which is appended-to, not overwritten, on a typical chain).
+/**
+ * How many proxies WE control sit in front of the app and APPEND to
+ * `x-forwarded-for`.
  *
- *  - Cloudflare: cf-connecting-ip
- *  - Vercel: x-vercel-forwarded-for (also appends x-forwarded-for,
- *    but the dedicated header is harder to spoof when the platform
- *    proxies the request)
- *  - Fly.io: fly-client-ip
- *  - Generic proxies: x-forwarded-for (first hop) and x-real-ip
+ * Each proxy appends the address it received the request from, so the
+ * chain reads left→right as "whatever the client claimed, …, the hop
+ * closest to us". Anything a client sends itself therefore lands to the
+ * LEFT of our own hops, and the only client address we can trust is
+ * `hops[hops.length - TRUSTED_PROXY_HOPS]`.
  *
- *  If you add a new platform, add its header here. NEVER trust the
- *  raw first-hop XFF if a more specific platform header is present.
+ * Verified against the Hostinger hcdn edge with CDN bypass on
+ * (2026-12-13): exactly one appending hop, so the default of 1 is
+ * correct today. If you put another proxy in front (re-enabling CDN
+ * caching, a WAF, an extra load balancer) bump `TRUSTED_PROXY_HOPS` —
+ * otherwise the key silently becomes that proxy's own IP and every
+ * visitor shares a single bucket.
  */
-const TRUSTED_IP_HEADERS = [
-  'cf-connecting-ip',
-  'fly-client-ip',
-  'x-vercel-forwarded-for',
-  'true-client-ip',
-] as const;
+function trustedProxyHops(): number {
+  const raw = process.env.TRUSTED_PROXY_HOPS;
+  if (!raw) return 1;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+}
 
-/** Resolve the client IP. Prefers platform-set headers (which
- *  overwrite rather than append to x-forwarded-for), falls back to
- *  the first x-forwarded-for hop, then x-real-ip. Headerless
- *  callers share the 'unknown' bucket — almost certainly localhost
- *  / dev tooling.
+/**
+ * Header names our platform OVERWRITES (rather than appends to), so
+ * the value cannot be forged by the client. Opt-in via
+ * `TRUSTED_IP_HEADER` (comma-separated), e.g. `cf-connecting-ip` when
+ * sitting behind Cloudflare.
  *
- *  Spoofing note: x-forwarded-for is APPENDED to by each proxy in
- *  the chain. If our platform is, say, Cloudflare, the raw XFF
- *  starts with `1.2.3.4, 10.0.0.1` where 1.2.3.4 is the *real*
- *  client. But if the client connects DIRECTLY (no proxy), they
- *  can put any value they want in XFF — there's no proxy to
- *  overwrite it. That's why the trusted-platform headers above
- *  take priority when present. */
-export function extractClientIp(request: Request): string {
-  for (const name of TRUSTED_IP_HEADERS) {
-    const v = request.headers.get(name);
-    if (v) {
-      const first = v.split(',')[0]?.trim();
-      if (first) return first;
-    }
+ * Empty by default on purpose: on Hostinger nothing sets these
+ * headers, so a client-supplied `cf-connecting-ip` would otherwise win
+ * over the real chain and mint a fresh bucket per request. Only name a
+ * header here when a platform you actually run sets it.
+ */
+function trustedIpHeaders(): string[] {
+  const raw = process.env.TRUSTED_IP_HEADER;
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** Loopback / RFC1918 / link-local / CGNAT / IPv6 ULA — "our own
+ *  infrastructure", never a real internet client. */
+const PRIVATE_OR_RESERVED_IP =
+  /^(?:0\.0\.0\.0$|10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i;
+
+function isPrivateOrReserved(ip: string): boolean {
+  const normalized = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+  return PRIVATE_OR_RESERVED_IP.test(normalized);
+}
+
+/**
+ * Resolve the client IP, or `null` when we cannot prove one.
+ *
+ * Order:
+ *   1. A platform header we were told to trust (`TRUSTED_IP_HEADER`) —
+ *      overwrite semantics, so the client cannot forge it.
+ *   2. `x-forwarded-for`, counting `TRUSTED_PROXY_HOPS` hops in from
+ *      the right. The leftmost entries are whatever the client sent,
+ *      so they are never used as a key.
+ *
+ * Returns `null` — NOT a shared `'unknown'` bucket — when the chain is
+ * shorter than the proxies we trust, or when the hop we landed on is a
+ * private/reserved address (meaning we picked our own infrastructure
+ * rather than a client). Callers must treat `null` as "do not apply a
+ * per-client limit": collapsing every visitor behind one proxy into a
+ * single bucket is how a rate limiter takes a whole site down.
+ *
+ * `x-real-ip` is deliberately not used. A proxy that sets it usually
+ * overwrites, but on a direct connection the client sets it freely, and
+ * we cannot tell the two apart from here.
+ */
+export function extractClientIp(request: Request): string | null {
+  for (const name of trustedIpHeaders()) {
+    const value = request.headers.get(name);
+    if (!value) continue;
+    const first = value.split(',')[0]?.trim();
+    if (first && !isPrivateOrReserved(first)) return first;
   }
+
   const xff = request.headers.get('x-forwarded-for');
   if (xff) {
-    const first = xff.split(',')[0]?.trim();
-    if (first) return first;
+    const hops = xff
+      .split(',')
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    const index = hops.length - trustedProxyHops();
+    if (index >= 0) {
+      const candidate = hops[index];
+      if (candidate && !isPrivateOrReserved(candidate)) return candidate;
+    }
   }
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
+
+  return null;
 }
 
 export interface PublicRateLimitResult {
@@ -170,6 +215,9 @@ export interface PublicRateLimitResult {
  * Per-IP + global sliding-window check for anonymous write
  * endpoints. Call BEFORE parsing the body so even malformed
  * requests count (a bot looping on a 400 path still burns quota).
+ *
+ * When `extractClientIp` cannot prove a client IP, the per-IP bucket
+ * is skipped and only the shared cap applies.
  */
 export function checkPublicRateLimit({
   action,
@@ -187,15 +235,29 @@ export function checkPublicRateLimit({
   windowMs: number;
 }): PublicRateLimitResult {
   const ip = extractClientIp(request);
-  const perIp = checkRateLimit({ action, key: ip, max: maxPerIp, windowMs });
-  if (!perIp.ok) {
-    return { blocked: true, remaining: 0, retryAfterSec: perIp.retryAfterSec };
+  const shared = () =>
+    checkRateLimit({ action, key: '__global__', max: maxGlobal, windowMs });
+
+  if (ip) {
+    const perIp = checkRateLimit({ action, key: ip, max: maxPerIp, windowMs });
+    if (!perIp.ok) {
+      return { blocked: true, remaining: 0, retryAfterSec: perIp.retryAfterSec };
+    }
+    const global = shared();
+    if (!global.ok) {
+      return { blocked: true, remaining: 0, retryAfterSec: global.retryAfterSec };
+    }
+    return { blocked: false, remaining: perIp.remaining, retryAfterSec: 0 };
   }
-  const global = checkRateLimit({ action, key: '__global__', max: maxGlobal, windowMs });
+
+  // Client IP not provable: skip the per-IP bucket rather than put every
+  // visitor behind the same proxy in one bucket — that is how a limiter
+  // takes a whole site down. The shared cap still bounds quota spend.
+  const global = shared();
   if (!global.ok) {
     return { blocked: true, remaining: 0, retryAfterSec: global.retryAfterSec };
   }
-  return { blocked: false, remaining: perIp.remaining, retryAfterSec: 0 };
+  return { blocked: false, remaining: maxPerIp, retryAfterSec: 0 };
 }
 
 /**

@@ -9,9 +9,10 @@ import { _resetRateLimits } from '@/lib/rate-limit';
  *   1. Each AdminAIAction has a distinct, predictable limit table
  *   2. The 429 NextResponse carries `Retry-After` so clients can
  *      show a countdown
- *   3. The chatbot extractor pulls the originating IP from
- *      `x-forwarded-for` correctly
- *   4. The chatbot falls back to 'unknown' for headerless callers
+ *   3. The chatbot extractor keys on the trusted hop of
+ *      `x-forwarded-for`, never on a client-claimed hop
+ *   4. When no client IP can be proven the chatbot uses a shared cap
+ *      instead of a shared per-IP bucket
  *
  * We do NOT re-test the sliding-window math — that's exhaustively
  * covered by src/lib/__tests__/rate-limit.test.ts. These tests
@@ -117,41 +118,50 @@ describe('checkChatbotRateLimit', () => {
     expect(checkChatbotRateLimit(req('198.51.100.11')).blocked).toBe(false);
   });
 
-  it('picks the FIRST IP from a comma-separated x-forwarded-for chain', async () => {
+  it('keys on the trusted hop, so a client-claimed first hop cannot mint a fresh bucket', async () => {
     const { checkChatbotRateLimit } = await import('@/lib/ai/admin-ai-rate-limit');
     const req = (chain: string) =>
       new Request('https://example.com/api/ai/chat', {
         headers: { 'x-forwarded-for': chain },
       });
 
-    // Burn the original-client IP (the first in the chain).
+    // Burn the real client (the rightmost hop our proxy appended).
     for (let i = 0; i < 10; i++) {
-      checkChatbotRateLimit(req('203.0.113.7, 10.0.0.1, 10.0.0.2'));
+      checkChatbotRateLimit(req('203.0.113.7, 198.51.100.2'));
     }
-    // Same chain — same first IP — should still be blocked.
-    expect(checkChatbotRateLimit(req('203.0.113.7, 10.0.0.99')).blocked).toBe(true);
-    // Different first IP — fresh bucket.
-    expect(checkChatbotRateLimit(req('203.0.113.8, 10.0.0.1')).blocked).toBe(false);
+    // Same real client, different claimed first hop — still blocked.
+    expect(checkChatbotRateLimit(req('9.9.9.9, 198.51.100.2')).blocked).toBe(true);
+    // Different real client — fresh bucket.
+    expect(checkChatbotRateLimit(req('203.0.113.7, 198.51.100.3')).blocked).toBe(false);
   });
 
-  it('falls back to x-real-ip when x-forwarded-for is missing', async () => {
-    const { checkChatbotRateLimit } = await import('@/lib/ai/admin-ai-rate-limit');
-    const req = new Request('https://example.com/api/ai/chat', {
-      headers: { 'x-real-ip': '192.0.2.55' },
-    });
+  it('ignores x-real-ip and falls back to the shared cap', async () => {
+    const { checkChatbotRateLimit, CHATBOT_GLOBAL_LIMIT } = await import(
+      '@/lib/ai/admin-ai-rate-limit'
+    );
+    const req = (ip: string) =>
+      new Request('https://example.com/api/ai/chat', {
+        headers: { 'x-real-ip': ip },
+      });
+
+    // No provable client IP → no per-IP bucket, so 10 hits do not block.
     for (let i = 0; i < 10; i++) {
-      const r = checkChatbotRateLimit(req);
-      expect(r.blocked).toBe(false);
+      expect(checkChatbotRateLimit(req('192.0.2.55')).blocked).toBe(false);
     }
-    expect(checkChatbotRateLimit(req).blocked).toBe(true);
+    // The shared cap still bounds the provider quota.
+    for (let i = 10; i < CHATBOT_GLOBAL_LIMIT; i++) {
+      checkChatbotRateLimit(req('192.0.2.55'));
+    }
+    expect(checkChatbotRateLimit(req('198.51.100.77')).blocked).toBe(true);
   });
 
-  it('falls back to a shared "unknown" bucket when no IP headers are present', async () => {
-    const { checkChatbotRateLimit } = await import('@/lib/ai/admin-ai-rate-limit');
+  it('headerless callers share the global cap, not a per-IP bucket', async () => {
+    const { checkChatbotRateLimit, CHATBOT_GLOBAL_LIMIT } = await import(
+      '@/lib/ai/admin-ai-rate-limit'
+    );
     const req = new Request('https://example.com/api/ai/chat');
-    for (let i = 0; i < 10; i++) {
-      const r = checkChatbotRateLimit(req);
-      expect(r.blocked).toBe(false);
+    for (let i = 0; i < CHATBOT_GLOBAL_LIMIT; i++) {
+      expect(checkChatbotRateLimit(req).blocked).toBe(false);
     }
     expect(checkChatbotRateLimit(req).blocked).toBe(true);
   });
