@@ -1,8 +1,43 @@
 import { createServer } from 'http';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { Session } from 'node:inspector/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import next from 'next';
 
+async function captureCpuProfile(): Promise<string> {
+  const session = new Session();
+  session.connect();
+  try {
+    await session.post('Profiler.enable');
+    await session.post('Profiler.start');
+    await sleep(30_000, undefined, { ref: false });
+    const { profile } = await session.post('Profiler.stop');
+    const directory = await mkdtemp(join(tmpdir(), 'sica-profile-'));
+    const path = join(directory, 'runtime.cpuprofile');
+    await writeFile(path, JSON.stringify(profile), { mode: 0o600 });
+    return path;
+  } finally {
+    session.disconnect();
+  }
+}
+
 function startRuntimeDiagnostics(): void {
+  let profiling = false;
+  let automaticProfileStarted = false;
+  function startProfile(): void {
+    if (profiling) return;
+    profiling = true;
+    console.info('[runtime] CPU profile started');
+    void captureCpuProfile()
+      .then((path) => console.info('[runtime] CPU profile saved', path))
+      .catch((error: unknown) => console.error('[runtime] CPU profile failed', error))
+      .finally(() => { profiling = false; });
+  }
+  process.on('SIGUSR2', startProfile);
+
   const intervalMs = 30_000;
   const delay = monitorEventLoopDelay({ resolution: 20 });
   delay.enable();
@@ -15,12 +50,18 @@ function startRuntimeDiagnostics(): void {
     const { utilization: busy } = performance.eventLoopUtilization(utilization, previousUtilization);
     const { rss, heapUsed, external } = process.memoryUsage();
     const mib = 1024 * 1024;
+    const timerDelayMs = Math.max(0, Math.round(now - previousSample - intervalMs));
+    const eventLoopMaxMs = Math.round(delay.max / 1_000_000);
+    if (!automaticProfileStarted && (timerDelayMs >= 1_000 || eventLoopMaxMs >= 1_000)) {
+      automaticProfileStarted = true;
+      startProfile();
+    }
     console.info('[runtime] ' + JSON.stringify({
       pid: process.pid,
       uptimeSeconds: Math.round(process.uptime()),
-      timerDelayMs: Math.max(0, Math.round(now - previousSample - intervalMs)),
+      timerDelayMs,
       eventLoopP99Ms: Math.round(delay.percentile(99) / 1_000_000),
-      eventLoopMaxMs: Math.round(delay.max / 1_000_000),
+      eventLoopMaxMs,
       eventLoopBusyPercent: Math.round(busy * 100),
       rssMiB: Math.round(rss / mib),
       heapUsedMiB: Math.round(heapUsed / mib),

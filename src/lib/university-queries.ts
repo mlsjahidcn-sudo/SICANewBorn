@@ -1,3 +1,4 @@
+import { timeCatalogLookup } from '@/lib/catalog-query-timing';
 import { readCatalogVerification } from '@/lib/validators/catalog-verification';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
@@ -12,11 +13,11 @@ export interface GetUniversitiesOptions {
 
 async function fetchUniversityBySlug(slug: string): Promise<University | null> {
   if (isSupabaseServerConfigured() && supabaseServer) {
-    const { data, error } = await supabaseServer
+    const { data, error } = await timeCatalogLookup('university-by-slug', supabaseServer
       .from('universities')
       .select('*')
       .eq('slug', slug)
-      .maybeSingle();
+      .maybeSingle());
 
     if (error) throw new Error('Unable to load this university');
     return data ? mapUniversityFromDb(data) : null;

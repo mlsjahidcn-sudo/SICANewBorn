@@ -1,3 +1,4 @@
+import { timeCatalogLookup } from '@/lib/catalog-query-timing';
 import { readCatalogVerification } from '@/lib/validators/catalog-verification';
 import { unstable_cache } from 'next/cache';
 import { supabaseServer, isSupabaseServerConfigured } from '@/lib/supabase-server';
@@ -7,13 +8,13 @@ import { fetchProgramRows } from '@/lib/program-rows';
 
 async function fetchProgramBySlug(slug: string): Promise<Program | null> {
   if (isSupabaseServerConfigured() && supabaseServer) {
-    const { data, error } = await supabaseServer
+    const { data, error } = await timeCatalogLookup('program-by-slug', supabaseServer
       .from('programs')
       .select('*')
       .eq('slug', slug)
       .eq('is_published', true)
       .is('archived_at', null)
-      .maybeSingle();
+      .maybeSingle());
 
     if (error) throw new Error('Unable to load this program');
     return data ? mapPublicProgramFromDb(data) : null;
