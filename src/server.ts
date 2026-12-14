@@ -1,5 +1,36 @@
 import { createServer } from 'http';
+import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import next from 'next';
+
+function startRuntimeDiagnostics(): void {
+  const intervalMs = 30_000;
+  const delay = monitorEventLoopDelay({ resolution: 20 });
+  delay.enable();
+  let previousSample = performance.now();
+  let previousUtilization = performance.eventLoopUtilization();
+
+  setInterval(() => {
+    const now = performance.now();
+    const utilization = performance.eventLoopUtilization();
+    const { utilization: busy } = performance.eventLoopUtilization(utilization, previousUtilization);
+    const { rss, heapUsed, external } = process.memoryUsage();
+    const mib = 1024 * 1024;
+    console.info('[runtime] ' + JSON.stringify({
+      pid: process.pid,
+      uptimeSeconds: Math.round(process.uptime()),
+      timerDelayMs: Math.max(0, Math.round(now - previousSample - intervalMs)),
+      eventLoopP99Ms: Math.round(delay.percentile(99) / 1_000_000),
+      eventLoopMaxMs: Math.round(delay.max / 1_000_000),
+      eventLoopBusyPercent: Math.round(busy * 100),
+      rssMiB: Math.round(rss / mib),
+      heapUsedMiB: Math.round(heapUsed / mib),
+      externalMiB: Math.round(external / mib),
+    }));
+    previousSample = now;
+    previousUtilization = utilization;
+    delay.reset();
+  }, intervalMs).unref();
+}
 
 /**
  * Custom server entry. Wraps Next.js so we can deploy as a single
@@ -79,6 +110,7 @@ app.prepare().then(() => {
     // Idempotent — only starts once per process. Auto-skips if
     // Supabase or Resend env vars are not set.
     if (!dev) {
+      if (process.env.RAILWAY_SERVICE_ID) startRuntimeDiagnostics();
       import('./lib/email/drip/scheduler').then((m) => m.startDripScheduler()).catch((err) =>
         console.error('[server] failed to start drip scheduler', err),
       );
