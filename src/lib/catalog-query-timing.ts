@@ -4,8 +4,9 @@ export async function timeCatalogLookup<T extends { status: number; error: { cod
   operation: 'program-by-slug' | 'university-by-slug',
   query: PromiseLike<T>,
 ): Promise<T> {
-  if (!process.env.RAILWAY_SERVICE_ID) return await query;
-
+  // Timed on every production host. This used to return early unless
+  // RAILWAY_SERVICE_ID was set, which left Hostinger with no slow-query
+  // signal at all — the exact host where the app was dying silently.
   const started = performance.now();
   const pendingAtStart = (inFlight.get(operation) ?? 0) + 1;
   inFlight.set(operation, pendingAtStart);

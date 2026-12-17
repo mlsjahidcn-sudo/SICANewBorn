@@ -7,6 +7,75 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import next from 'next';
 
+/**
+ * Crash visibility.
+ *
+ * What this does NOT do: keep the process alive. Next.js 16 already
+ * installs its own `unhandledRejection` / `uncaughtException`
+ * handlers that log and deliberately do NOT exit
+ * (`next/dist/server/node-environment-extensions/process-error-handlers.js`
+ * — "we definitely shouldn't crash the entire process"). Verified in
+ * this app: after boot the process carries three `uncaughtException`
+ * listeners, one of them Next's.
+ *
+ * What it DOES do: make a crash legible. Before this, an exception
+ * produced a bare `⨯ unhandledRejection: …` line with no memory or
+ * uptime context, which is indistinguishable from an OOM kill. Every
+ * event now lands as a greppable `[fatal]` block with stack + RSS +
+ * heap + uptime, so the next incident can be classified:
+ *
+ *   - `[fatal]` present          → an exception (read the stack)
+ *   - no `[fatal]`, a silent gap between two `[runtime]` lines
+ *                               → the container was OOM-killed
+ *   - `[server] port already in use — exiting`
+ *                               → the explicit exit path below
+ *   - nothing in the app log, platform reports a restart
+ *                               → health-check restart (see /api/health)
+ */
+function logFatal(kind: string, error: unknown): void {
+  const detail =
+    error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error);
+  const { rss, heapUsed } = process.memoryUsage();
+  const mib = 1024 * 1024;
+  console.error(
+    `[fatal] ${kind}\n${detail}\n` +
+      `[fatal] context pid=${process.pid} uptimeSeconds=${Math.round(process.uptime())} ` +
+      `rssMiB=${Math.round(rss / mib)} heapUsedMiB=${Math.round(heapUsed / mib)}`,
+  );
+}
+
+let crashHandlers: {
+  onRejection: (reason: unknown) => void;
+  onException: (error: unknown) => void;
+} | null = null;
+
+/**
+ * Install (or re-install) the crash handlers.
+ *
+ * Called twice on purpose: once at module load, so a failure while
+ * `app.prepare()` runs is logged, and again after prepare resolves —
+ * because Next's `installProcessErrorHandlers()` calls
+ * `process.removeAllListeners('uncaughtException' | 'unhandledRejection')`
+ * when its experimental flag is on, which would silently strip ours.
+ */
+function installCrashHandlers(): void {
+  if (crashHandlers) {
+    process.off('unhandledRejection', crashHandlers.onRejection);
+    process.off('uncaughtException', crashHandlers.onException);
+  }
+  const onRejection = (reason: unknown): void => {
+    logFatal('unhandledRejection', reason);
+  };
+  const onException = (error: unknown): void => {
+    logFatal('uncaughtException', error);
+  };
+  process.on('unhandledRejection', onRejection);
+  process.on('uncaughtException', onException);
+  crashHandlers = { onRejection, onException };
+}
+
+installCrashHandlers();
+
 async function captureCpuProfile(): Promise<string> {
   const session = new Session();
   session.connect();
@@ -124,7 +193,23 @@ const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 app.prepare().then(() => {
+  // Re-install after Next has booted: its process-error-handler
+  // installation can strip listeners registered earlier.
+  installCrashHandlers();
+
   const server = createServer(async (req, res) => {
+    // A client that vanishes mid-response (mobile network drop, crawler
+    // timeout, closed tab) emits 'error' on the request/response
+    // objects. With no listener Node turns that into an uncaught
+    // exception and the whole process dies. The request is already
+    // gone, so log it and move on.
+    req.on('error', (err) => {
+      console.warn('[server] request error', req.url, err.message);
+    });
+    res.on('error', (err) => {
+      console.warn('[server] response error', req.url, err.message);
+    });
+
     try {
       // Let Next parse the URL itself — it handles pathname, query
       // string, basePath, locales, and trailing slashes correctly.
@@ -133,14 +218,46 @@ app.prepare().then(() => {
       await handle(req, res);
     } catch (err) {
       console.error('[server] error handling', req.url, err);
+      // Only write a 500 when nothing has gone out yet. Once headers
+      // are sent or the stream has ended, `res.end()` throws
+      // ERR_STREAM_WRITE_AFTER_END / ERR_HTTP_HEADERS_SENT — which,
+      // with no 'error' listener, is an uncaught exception that kills
+      // the process. Streaming routes (the SSE chat, RSC streaming,
+      // image optimization) are exactly where this fires.
+      if (res.headersSent || res.writableEnded) {
+        res.destroy();
+        return;
+      }
       res.statusCode = 500;
       res.end('Internal server error');
     }
   });
-  server.once('error', (err) => {
-    console.error('[server] fatal', err);
-    process.exit(1);
+  server.on('error', (err) => {
+    // EADDRINUSE is the only fatal one — we cannot serve on this port.
+    // Everything else (a reset socket, a transient accept error) is
+    // logged and survived. This used to be `once` + exit(1): it killed
+    // the process on the FIRST server error, and after that the
+    // listener was gone, so a second error became an unhandled
+    // 'error' event → throw.
+    if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error('[server] port already in use — exiting', err);
+      process.exit(1);
+    }
+    console.error('[server] server error (continuing)', err);
   });
+
+  // Graceful shutdown on the signals container hosts send. Without it
+  // the platform kills the process mid-response and in-flight requests
+  // die with it.
+  const shutdown = (signal: string): void => {
+    console.info(`[server] ${signal} received — closing`);
+    server.close(() => process.exit(0));
+    // Don't hang forever on keep-alive connections.
+    setTimeout(() => process.exit(0), 10_000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
   server.listen(port, () => {
     console.log(
       `[server] listening on http://${hostname}:${port} (mode=${dev ? 'development' : 'production'})`,
@@ -151,7 +268,14 @@ app.prepare().then(() => {
     // Idempotent — only starts once per process. Auto-skips if
     // Supabase or Resend env vars are not set.
     if (!dev) {
-      if (process.env.RAILWAY_SERVICE_ID) startRuntimeDiagnostics();
+      // Runtime diagnostics on EVERY production host, not just Railway.
+      // They used to be gated on RAILWAY_SERVICE_ID, which meant
+      // Hostinger ran with no RSS/heap/event-loop log and no CPU
+      // profile — so an OOM kill and an uncaught exception looked
+      // identical from the outside. The 30-second `[runtime]` line is
+      // what tells the two apart after the fact: a `[fatal]` line means
+      // code, a silent gap between two `[runtime]` lines means memory.
+      startRuntimeDiagnostics();
       import('./lib/email/drip/scheduler').then((m) => m.startDripScheduler()).catch((err) =>
         console.error('[server] failed to start drip scheduler', err),
       );
@@ -166,4 +290,11 @@ app.prepare().then(() => {
       console.log('[server] dev mode — drip scheduler disabled (set NODE_ENV=production to enable)');
     }
   });
+}).catch((err) => {
+  // A failed prepare (missing .next build, unreadable config) used to
+  // reject with no handler attached → unhandled rejection → silent
+  // exit. Log the reason so a failed boot is obvious in the platform
+  // log, then exit: there is nothing to serve.
+  logFatal('app.prepare failed', err);
+  process.exit(1);
 });
