@@ -53,6 +53,12 @@ const tMock = vi.fn((key: string) => {
     'counselling.errorPhone': 'Enter a valid phone',
     'counselling.errorSlotTaken': 'That slot was just taken — please pick another time',
     'counselling.errorGeneric': 'Something went wrong',
+    'counselling.errorDates': 'Could not load dates',
+    'counselling.errorSlots': 'Could not load times',
+    'counselling.errorRateLimit': 'Too many attempts',
+    'counselling.retry': 'Try again',
+    'counselling.refreshSlots': 'Refresh times',
+    'counselling.checkStatus': 'Check booking status',
     'counselling.successTitle': 'Booked',
     'counselling.successBody': 'We will confirm by email.',
     'counselling.successWhen': 'When',
@@ -181,7 +187,12 @@ describe('ConsultationBookingCard — inline booking on the detail pages', () =>
 
     await pickSlotAndContinue();
     fillDetails();
-    fireEvent.click(screen.getByRole('button', { name: 'Book my session' }));
+    expect(screen.getByPlaceholderText('John Smith')).toBeRequired();
+    expect(screen.getByPlaceholderText('john@example.com')).toBeRequired();
+    expect(screen.getByPlaceholderText('+92 300 1234567')).toBeRequired();
+    // A real form supports Enter-to-submit and assistive technology, rather
+    // than relying exclusively on a click handler on a type=button control.
+    fireEvent.submit(screen.getByRole('form', { name: '2. Your details' }));
 
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(([url]) => String(url) === '/api/counselling/bookings');
@@ -195,18 +206,23 @@ describe('ConsultationBookingCard — inline booking on the detail pages', () =>
 
     // The booking reference is shown once the slot is secured.
     expect(await screen.findByText('CS-20261124-ABCD')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Check booking status' })).toHaveAttribute('href', '/counselling/lookup');
   });
 
-  it('reports a slot that was taken while the visitor was filling the form', async () => {
+  it('reports a lost slot and refreshes the stale availability grid', async () => {
+    let slotAvailable = true;
+    let dateFetches = 0;
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('/api/counselling/slots')) {
         if (url.includes('date=')) {
-          return jsonResponse({ slots: [{ start: '2026-12-01T02:00:00.000Z', label: '10:00', available: true }] });
+          dateFetches += 1;
+          return jsonResponse({ slots: [{ start: '2026-12-01T02:00:00.000Z', label: '10:00', available: slotAvailable }] });
         }
         return jsonResponse({ dates: ['2026-12-01'] });
       }
       if (url === '/api/counselling/bookings') {
+        slotAvailable = false;
         return jsonResponse({ error: 'That slot was just taken — please pick another time' }, 409);
       }
       return jsonResponse({});
@@ -219,8 +235,37 @@ describe('ConsultationBookingCard — inline booking on the detail pages', () =>
     fireEvent.click(screen.getByRole('button', { name: 'Book my session' }));
 
     expect(await screen.findByText(/That slot was just taken/i)).toBeInTheDocument();
-    // A lost slot sends the visitor back to the time picker.
-    expect(await screen.findByRole('button', { name: /10:00/ })).toBeInTheDocument();
+    // A lost slot sends the visitor back to the time picker and forces a
+    // network refresh instead of reusing the cached, now-stale free slot.
+    await waitFor(() => expect(dateFetches).toBe(2));
+    const refreshedSlot = await screen.findByRole('button', { name: /10:00/ });
+    await waitFor(() => expect(refreshedSlot).toBeDisabled());
+    expect(refreshedSlot).toHaveTextContent('Booked');
+  });
+
+  it('distinguishes an availability failure from an empty day and retries', async () => {
+    let failSlots = true;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/counselling/slots')) {
+        if (url.includes('date=')) {
+          return failSlots
+            ? jsonResponse({ error: 'Database unavailable' }, 503)
+            : jsonResponse({ slots: [{ start: '2026-12-01T02:00:00.000Z', label: '10:00', available: true }] });
+        }
+        return jsonResponse({ dates: ['2026-12-01'] });
+      }
+      return jsonResponse({});
+    });
+
+    render(<ConsultationBookingCard selection={SELECTION} name="Tsinghua University" surface="program_detail" />);
+
+    expect(await screen.findByText('Could not load times')).toBeInTheDocument();
+    expect(screen.queryByText('No open slots on this day.')).not.toBeInTheDocument();
+
+    failSlots = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /10:00/ })).toBeEnabled();
   });
 
   it('keeps the dedicated booking page reachable with the selection attached', async () => {

@@ -11,6 +11,7 @@ import {
   Globe2,
   Loader2,
   MessageCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { getCurrentUtm } from '@/lib/utm';
@@ -83,9 +84,12 @@ export function BookingWizard({
 
   const [dates, setDates] = useState<string[]>([]);
   const [datesLoading, setDatesLoading] = useState(true);
+  const [datesError, setDatesError] = useState(false);
+  const [datesReloadKey, setDatesReloadKey] = useState(0);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [slots, setSlots] = useState<SlotOption[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState(false);
   /**
    * True once a slot fetch for the selected date has RESOLVED.
    *
@@ -116,28 +120,41 @@ export function BookingWizard({
 
   /** Raw fetch, no state mutation — reused by the availability probe. */
   const fetchSlots = useCallback(async (date: string): Promise<SlotOption[]> => {
-    const res = await fetch(`/api/counselling/slots?date=${encodeURIComponent(date)}`);
-    const data = (await res.json()) as { slots?: SlotOption[] };
-    return data.slots ?? [];
+    const res = await fetch(`/api/counselling/slots?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+    const data = (await res.json().catch(() => ({}))) as { slots?: SlotOption[] };
+    // An API failure is not an empty day. Keep those states separate so a
+    // transient database/network problem never tells a student "no slots".
+    if (!res.ok || !Array.isArray(data.slots)) throw new Error('Unable to load counselling slots');
+    return data.slots;
   }, []);
 
   /** Cache so the probe and the selection effect don't double-fetch. */
   const slotsCache = useRef<Map<string, SlotOption[]>>(new Map());
+  /** Only the newest request may update the visible grid. */
+  const slotsRequest = useRef(0);
 
   const loadSlots = useCallback(
-    async (date: string) => {
+    async (date: string, force = false) => {
+      const requestId = ++slotsRequest.current;
       setSlotsLoading(true);
       setSlotsFetched(false);
+      setSlotsError(false);
+      if (force) slotsCache.current.delete(date);
       try {
-        const cached = slotsCache.current.get(date);
+        const cached = force ? undefined : slotsCache.current.get(date);
         const result = cached ?? (await fetchSlots(date));
         slotsCache.current.set(date, result);
+        if (requestId !== slotsRequest.current) return;
         setSlots(result);
       } catch {
+        if (requestId !== slotsRequest.current) return;
         setSlots([]);
+        setSlotsError(true);
       } finally {
-        setSlotsLoading(false);
-        setSlotsFetched(true);
+        if (requestId === slotsRequest.current) {
+          setSlotsLoading(false);
+          setSlotsFetched(true);
+        }
       }
     },
     [fetchSlots],
@@ -145,12 +162,15 @@ export function BookingWizard({
 
   useEffect(() => {
     let cancelled = false;
+    setDatesLoading(true);
+    setDatesError(false);
     (async () => {
       try {
-        const res = await fetch('/api/counselling/slots');
-        const data = (await res.json()) as { dates?: string[] };
+        const res = await fetch('/api/counselling/slots', { cache: 'no-store' });
+        const data = (await res.json().catch(() => ({}))) as { dates?: string[] };
+        if (!res.ok || !Array.isArray(data.dates)) throw new Error('Unable to load counselling dates');
         if (cancelled) return;
-        const list = data.dates ?? [];
+        const list = data.dates;
         setDates(list);
         if (list.length === 0) return;
 
@@ -183,7 +203,10 @@ export function BookingWizard({
         if (cancelled) return;
         setSelectedDate(chosen ?? list[0]);
       } catch {
-        if (!cancelled) setDates([]);
+        if (!cancelled) {
+          setDates([]);
+          setDatesError(true);
+        }
       } finally {
         if (!cancelled) setDatesLoading(false);
       }
@@ -191,7 +214,7 @@ export function BookingWizard({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fetchSlots, datesReloadKey]);
 
   useEffect(() => {
     if (!selectedDate) return;
@@ -226,6 +249,15 @@ export function BookingWizard({
       timeZone: 'Asia/Shanghai',
     }).format(d);
     return `${day} · ${booked?.slotLabel ?? ''}`;
+  };
+
+  const clearFieldError = (field: 'name' | 'email' | 'phone'): void => {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
   };
 
   const validateDetails = (): boolean => {
@@ -271,9 +303,12 @@ export function BookingWizard({
           setFormError(t('counselling.errorSlotTaken'));
           setStep('datetime');
           setSelectedSlot(null);
-          if (selectedDate) void loadSlots(selectedDate);
+          // The cached grid is precisely what became stale when this booking
+          // lost the race. Bypass it so the taken time is shown as booked.
+          if (selectedDate) void loadSlots(selectedDate, true);
           return;
         }
+        if (res.status === 429) throw new Error(t('counselling.errorRateLimit'));
         throw new Error(data.error || t('counselling.errorGeneric'));
       }
       setBooked(data.booking);
@@ -295,7 +330,12 @@ export function BookingWizard({
       // `id="book"` is kept on the success state too: the detail-page CTAs
       // scroll to this anchor, and without it the target would vanish the
       // moment the booking went through.
-      <div id="book" className={compact ? 'scroll-mt-24 text-center' : 'scroll-mt-24 bg-white border border-gray-200 p-8 text-center'}>
+      <div
+        id="book"
+        role="status"
+        aria-live="polite"
+        className={compact ? 'scroll-mt-24 text-center' : 'scroll-mt-24 bg-white border border-gray-200 p-8 text-center'}
+      >
         <div className="h-16 w-16 bg-[#9B1B30]/10 flex items-center justify-center mx-auto mb-4">
           <CheckCircle2 className="h-9 w-9 text-[#9B1B30]" />
         </div>
@@ -323,30 +363,38 @@ export function BookingWizard({
           <br />
           {t('counselling.successNextBody')}
         </p>
-        {/* Phase 123: WhatsApp escape hatch for anything the student
-            wants to add before the session. */}
-        <a
-          href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(
-            `${t('counselling.successWhatsappMessage')} ${booked.reference}`,
-          )}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => track('whatsapp_click', { location: 'counselling_success', locale })}
-          className="inline-flex items-center gap-2 mt-4 px-6 py-3 border-2 border-[#25D366] text-[#128C4B] font-semibold uppercase tracking-wider text-sm hover:bg-[#25D366]/10 transition-colors"
-        >
-          <MessageCircle className="h-4 w-4" />
-          {t('counselling.successWhatsappCta')}
-        </a>
-        {/* In the detail sidebar the visitor is already on the page they
-            came from — a "back home" button would throw them out of it. */}
-        {!compact && (
-          <Link
-            href="/"
-            className="inline-block mt-4 ml-0 sm:ml-3 px-8 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
+        {/* WhatsApp remains the quick way to add context; the status page
+            gives the student a durable self-service next step. */}
+        <div className={`mt-4 flex flex-col items-center justify-center gap-3 ${compact ? '' : 'sm:flex-row sm:flex-wrap'}`}>
+          <a
+            href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(
+              `${t('counselling.successWhatsappMessage')} ${booked.reference}`,
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track('whatsapp_click', { location: 'counselling_success', locale })}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 border-2 border-[#25D366] text-[#128C4B] font-semibold uppercase tracking-wider text-sm hover:bg-[#25D366]/10 transition-colors"
           >
-            {t('counselling.backHome')}
+            <MessageCircle className="h-4 w-4" />
+            {t('counselling.successWhatsappCta')}
+          </a>
+          <Link
+            href="/counselling/lookup"
+            className="inline-flex items-center justify-center px-6 py-3 border-2 border-[#1B2A4A] text-[#1B2A4A] font-semibold uppercase tracking-wider text-sm hover:bg-[#1B2A4A] hover:text-white transition-colors"
+          >
+            {t('counselling.checkStatus')}
           </Link>
-        )}
+          {/* In the detail sidebar the visitor is already on the page they
+              came from — a "back home" button would throw them out of it. */}
+          {!compact && (
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center px-8 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
+            >
+              {t('counselling.backHome')}
+            </Link>
+          )}
+        </div>
       </div>
     );
   }
@@ -385,7 +433,7 @@ export function BookingWizard({
       </div>
 
       {formError && (
-        <div className="mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm flex items-start gap-2">
+        <div role="alert" className="mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm flex items-start gap-2">
           <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
           <span>{formError}</span>
         </div>
@@ -399,6 +447,18 @@ export function BookingWizard({
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('counselling.loadingDates')}
             </div>
+          ) : datesError ? (
+            <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <p>{t('counselling.errorDates')}</p>
+              <button
+                type="button"
+                onClick={() => setDatesReloadKey((value) => value + 1)}
+                className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t('counselling.retry')}
+              </button>
+            </div>
           ) : dates.length === 0 ? (
             <div className="text-sm text-gray-500 py-3">{t('counselling.noSlots')}</div>
           ) : (
@@ -407,6 +467,7 @@ export function BookingWizard({
                 <button
                   key={date}
                   type="button"
+                  aria-pressed={selectedDate === date}
                   onClick={() => setSelectedDate(date)}
                   className={`flex-shrink-0 rounded-none border px-4 py-2.5 text-sm font-medium transition-colors ${
                     selectedDate === date
@@ -440,11 +501,33 @@ export function BookingWizard({
                 </span>
               </div>
             )}
+            {selectedDate && !slotsLoading && !slotsError ? (
+              <button
+                type="button"
+                onClick={() => void loadSlots(selectedDate, true)}
+                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#1B2A4A] hover:text-[#9B1B30]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t('counselling.refreshSlots')}
+              </button>
+            ) : null}
           </div>
           {slotsLoading ? (
             <div className="flex items-center gap-2 text-sm text-gray-500 py-3">
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('counselling.loadingSlots')}
+            </div>
+          ) : slotsError && selectedDate ? (
+            <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <p>{t('counselling.errorSlots')}</p>
+              <button
+                type="button"
+                onClick={() => void loadSlots(selectedDate, true)}
+                className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t('counselling.retry')}
+              </button>
             </div>
           ) : slots.length > 0 ? (
             <div className={`grid gap-2 ${compact ? 'grid-cols-3' : 'grid-cols-3 sm:grid-cols-5'}`}>
@@ -453,9 +536,11 @@ export function BookingWizard({
                   key={slot.start}
                   type="button"
                   disabled={!slot.available}
+                  aria-pressed={selectedSlot?.start === slot.start}
                   title={slot.available ? undefined : t('counselling.slotBooked')}
                   onClick={() => {
                     setSelectedSlot(slot);
+                    setFormError(null);
                     // Phase 123 funnel instrumentation.
                     const daysAhead = Math.max(
                       0,
@@ -510,7 +595,14 @@ export function BookingWizard({
       )}
 
       {step === 'details' && selectedSlot && (
-        <div>
+        <form
+          aria-label={t('counselling.stepDetails')}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
           <button
             type="button"
             onClick={() => setStep('datetime')}
@@ -550,12 +642,18 @@ export function BookingWizard({
                 type="text"
                 name="name"
                 autoComplete="name"
+                required
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? 'counselling-name-error' : undefined}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError('name');
+                }}
                 className={inputClass}
                 placeholder="John Smith"
               />
-              {fieldErrors.name && <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>}
+              {fieldErrors.name && <p id="counselling-name-error" role="alert" className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>}
             </div>
             <div>
               <label htmlFor="counselling-email" className="block text-sm font-medium text-[#1F2937] mb-1">
@@ -567,12 +665,18 @@ export function BookingWizard({
                 name="email"
                 autoComplete="email"
                 inputMode="email"
+                required
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? 'counselling-email-error' : undefined}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
                 className={inputClass}
                 placeholder="john@example.com"
               />
-              {fieldErrors.email && <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>}
+              {fieldErrors.email && <p id="counselling-email-error" role="alert" className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>}
             </div>
           </div>
 
@@ -587,13 +691,19 @@ export function BookingWizard({
                 name="phone"
                 autoComplete="tel"
                 inputMode="tel"
+                required
+                aria-invalid={Boolean(fieldErrors.phone)}
+                aria-describedby={fieldErrors.phone ? 'counselling-phone-hint counselling-phone-error' : 'counselling-phone-hint'}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
                 className={inputClass}
                 placeholder="+92 300 1234567"
               />
-              <p className="mt-1 text-xs text-gray-500">{t('counselling.fieldPhoneHint')}</p>
-              {fieldErrors.phone && <p className="mt-1 text-xs text-red-600">{fieldErrors.phone}</p>}
+              <p id="counselling-phone-hint" className="mt-1 text-xs text-gray-500">{t('counselling.fieldPhoneHint')}</p>
+              {fieldErrors.phone && <p id="counselling-phone-error" role="alert" className="mt-1 text-xs text-red-600">{fieldErrors.phone}</p>}
             </div>
             <div>
               <label htmlFor="counselling-country" className="block text-sm font-medium text-[#1F2937] mb-1">
@@ -651,15 +761,14 @@ export function BookingWizard({
           </div>
 
           <button
-            type="button"
+            type="submit"
             disabled={submitting || selectionError}
-            onClick={handleSubmit}
             className="mt-8 w-full sm:w-auto px-8 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors flex items-center gap-2 disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? t('counselling.submitting') : t('counselling.submit')}
           </button>
-        </div>
+        </form>
       )}
     </div>
   );

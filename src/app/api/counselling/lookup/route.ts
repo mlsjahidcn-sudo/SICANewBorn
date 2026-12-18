@@ -13,8 +13,8 @@
  *   - 10 requests/IP/hour + 200 global requests/hour (Phase 125
  *     public rate-limit table reused).
  *   - Honeypot returns a fake "not found" without touching the DB.
- *   - Email match is case-insensitive but the reference match is
- *     exact (the reference IS the unique identifier).
+ *   - Email is normalized to lowercase (the same normalization used when
+ *     booking) and matched exactly; the reference match is also exact.
  *
  * Errors:
  *   - Missing / malformed reference or email → 400.
@@ -154,14 +154,14 @@ async function runLookup(fields: LookupRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
   }
 
-  // Use `ilike` for the email match so case-insensitive comparison
-  // works without re-implementing ILIKE in JS. Reference is exact
-  // (we normalized to uppercase above).
+  // Booking emails are normalized to lowercase on write, so exact matching is
+  // both case-insensitive in practice and avoids treating % / _ as ILIKE
+  // wildcards in the public (reference, email) credential.
   const { data: row, error } = await supabase
     .from('counselling_bookings')
     .select('*')
     .eq('reference', fields.reference)
-    .ilike('email', fields.email)
+    .eq('email', fields.email)
     .maybeSingle();
 
   if (error) {

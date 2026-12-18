@@ -55,7 +55,9 @@ export default async function LookupPage({ searchParams }: PageProps) {
         .from('counselling_bookings')
         .select('*')
         .eq('reference', reference.toUpperCase())
-        .ilike('email', email)
+        // Booking emails are normalized to lowercase on write. Exact matching
+        // avoids ILIKE wildcard characters acting as part of the credential.
+        .eq('email', email)
         .maybeSingle();
       if (row) {
         booking = mapCounsellingBookingFromDb(row as Record<string, unknown>);
