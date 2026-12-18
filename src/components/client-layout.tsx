@@ -5,7 +5,6 @@ import { PublicPromotions } from '@/components/public-promotions';
 import { I18nProvider } from '@/lib/i18n';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { CscaPrepBanner } from '@/components/csca-prep-banner';
 import { WhatsAppGroupPopup } from '@/components/whatsapp-group-popup';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
@@ -80,7 +79,6 @@ export function ClientLayout({
   return (
     <I18nProvider initialLocale={initialLocale}>
       <div className={`flex min-h-screen flex-col ${isDetail ? 'pb-24 lg:pb-0' : ''}`}>
-        <CscaPrepBanner />
         <Header onMobileMenuChange={setMobileMenuOpen} />
         <main className="flex-1">{children}</main>
         <Footer counts={catalogCounts} />

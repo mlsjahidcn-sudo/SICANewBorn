@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { DetailImage } from '@/components/public-detail/detail-image';
 import { DetailFaq } from '@/components/public-detail/detail-faq';
 import { buildProgramFaqItems } from '@/lib/program-faq';
 import { DetailEvidence, EvidenceSource } from '@/components/public-detail/detail-evidence';
@@ -86,11 +85,6 @@ export default function ProgramDetailClient({ program, university, relatedProgra
       <DetailBack href={returnHref}>{universityReturn ? t('detail.backUniversity') : t('prog.backToResults')}</DetailBack>
 
       <header className="border-b border-gray-200 bg-white">
-        {university && text(university.image) ? (
-          <div className="relative h-20 bg-[#1B2A4A] sm:h-32 lg:h-40">
-            <DetailImage src={university.image} alt="" priority sizes="100vw" className="object-cover object-center" />
-          </div>
-        ) : null}
         <div className={detailContainer}>
           <div className="py-5 sm:py-7">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
