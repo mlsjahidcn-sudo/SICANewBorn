@@ -22,9 +22,53 @@ const RESULT_TTL_MS = 5 * 60_000;
 const RESULT_CACHE_MAX = 500;
 const cache = new Map<string, { at: number; value: PublicCatalogResult }>();
 const suggestionCache = new Map<string, { at: number; value: CatalogSuggestion[] }>();
+// 2026-12-18: a typeahead row set changes rarely, and every admin catalog
+// write already clears this cache through invalidateCatalogSearchCache().
+// The old 30 s / 100-entry window made students re-pay two catalog_search_v2
+// RPCs every time they retyped a prefix; 10 minutes / 1000 entries only removes
+// repeat calls and changes no results.
+const SUGGESTION_TTL_MS = 10 * 60_000;
+const SUGGESTION_CACHE_MAX = 1000;
 let capability: { at: number; ready: boolean } | undefined;
 const inFlight = new Map<string, Promise<PublicCatalogResult>>();
 let generation = 0;
+
+/**
+ * Facets are computed inside `catalog_search_v2` by cross-joining every
+ * matching document against 10 facet keys — on the order of 130k rows
+ * for a program search. They depend only on the kind, the query text
+ * and the filters: NOT on `sort`, `page` or `limit`.
+ *
+ * Caching them separately means page 2, 3, 4… of a result set, and a
+ * re-sort of the same result set, reuse one facet computation instead
+ * of repeating it. The RPC is then called with `include_facets: false`,
+ * which short-circuits the facet cross join entirely.
+ *
+ * 30 minutes is safe because every admin catalog write already calls
+ * `invalidateCatalogSearchCache()`, which clears this too.
+ */
+const FACET_TTL_MS = 30 * 60_000;
+const FACET_CACHE_MAX = 200;
+const facetCache = new Map<string, { at: number; value: RpcResult['facets'] }>();
+
+function facetKey(query: CatalogQuery): string {
+  return `${query.kind}:${query.q}:${JSON.stringify(query.filters)}`;
+}
+
+function readFacets(key: string): RpcResult['facets'] | undefined {
+  const hit = facetCache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at >= FACET_TTL_MS) {
+    facetCache.delete(key);
+    return undefined;
+  }
+  return hit.value;
+}
+
+function writeFacets(key: string, facets: RpcResult['facets']): void {
+  if (facetCache.size >= FACET_CACHE_MAX) facetCache.delete(facetCache.keys().next().value ?? '');
+  facetCache.set(key, { at: Date.now(), value: facets });
+}
 
 /** Off by default. Missing migration or server credentials keeps the original finder available. */
 export async function isCatalogSearchEnabled(): Promise<boolean> {
@@ -43,6 +87,7 @@ export function invalidateCatalogSearchCache(): void {
   generation += 1;
   cache.clear();
   suggestionCache.clear();
+  facetCache.clear();
   // Don't let a query started before a write refill the cache after invalidation.
   inFlight.clear();
 }
@@ -77,12 +122,43 @@ function toCatalogRow(row: Record<string, unknown>): CatalogRow {
 }
 
 async function fetchCatalog(query: CatalogQuery, locale: 'en' | 'zh', includeFacets: boolean): Promise<PublicCatalogResult> {
-  const { data, error } = await supabaseServer.rpc('catalog_search_v2', {
-    catalog_kind: query.kind, terms: catalogQueryTerms(query.q), phrase: normalizeCatalogText(query.q),
-    filters: query.filters, sort_key: query.sort, page_number: query.page, page_size: query.limit, include_facets: includeFacets,
+  // Only ask the database for facets when this filter combination has
+  // not already produced them.
+  const fKey = includeFacets ? facetKey(query) : '';
+  const cachedFacets = includeFacets ? readFacets(fKey) : undefined;
+  const requestFacets = includeFacets && cachedFacets === undefined;
+
+  const terms = catalogQueryTerms(query.q);
+  const phrase = normalizeCatalogText(query.q);
+  const unfilteredProgramBrowse =
+    query.kind === 'programs' && terms.length === 0 && phrase === '' && Object.keys(query.filters).length === 0;
+  const search = () => supabaseServer.rpc('catalog_search_v2', {
+    catalog_kind: query.kind, terms, phrase,
+    filters: query.filters, sort_key: query.sort, page_number: query.page, page_size: query.limit, include_facets: requestFacets,
   });
+
+  // Empty, unfiltered program listings do not need the general text/filter
+  // matcher. The browse RPC paginates base rows directly and defers JSON
+  // construction until after LIMIT, avoiding JSON work for all 14k programs.
+  let response = unfilteredProgramBrowse
+    ? await supabaseServer.rpc('catalog_browse_programs_v2', {
+      sort_key: query.sort, page_number: query.page, page_size: query.limit, include_facets: requestFacets,
+    })
+    : await search();
+
+  // Keep application deploys safe when they happen before the SQL migration.
+  if (
+    unfilteredProgramBrowse && response.error &&
+    (response.error.code === '42883' || response.error.code === 'PGRST202')
+  ) {
+    response = await search();
+  }
+
+  const { data, error } = response;
   if (error || !data || data.version !== 2) throw new Error('Catalog search is temporarily unavailable');
   const raw = data as RpcResult;
+  if (requestFacets) writeFacets(fKey, raw.facets);
+  const facets = includeFacets ? (cachedFacets ?? raw.facets) : raw.facets;
   let suggestions: string[] = [];
   if (raw.total === 0 && query.q.length >= 3 && includeFacets) {
     const spelling = await supabaseServer.rpc('catalog_spellings_v2', { query: query.q, catalog_kind: query.kind, locale });
@@ -90,7 +166,7 @@ async function fetchCatalog(query: CatalogQuery, locale: 'en' | 'zh', includeFac
   }
   return {
     kind: query.kind, rows: raw.rows.map(toCatalogRow), total: raw.total, page: query.page, limit: query.limit,
-    totalPages: Math.ceil(raw.total / query.limit), facets: raw.facets, suggestions,
+    totalPages: Math.ceil(raw.total / query.limit), facets, suggestions,
     ...(query.kind === 'programs' ? { programs: raw.rows.map(mapProgramFromDb) } : { universities: raw.rows.map(mapUniversityFromDb) }),
     matchedUniversitySlugs: [...new Set(raw.rows.filter((row) => row.match_reason === 'university').map((row) => stringValue(row.university_slug)).filter(Boolean))],
   };
@@ -120,7 +196,7 @@ export async function getCatalogSuggestions(q: string, locale: 'en' | 'zh'): Pro
   if (q.trim().length < 2) return [];
   const key = `${locale}:${q.trim().toLowerCase()}`;
   const cached = suggestionCache.get(key);
-  if (cached && Date.now() - cached.at < 30000) return cached.value;
+  if (cached && Date.now() - cached.at < SUGGESTION_TTL_MS) return cached.value;
   const base = { q: q.trim().slice(0, 200), filters: {}, sort: 'relevance', page: 1, limit: 4 };
   const startedGeneration = generation;
   const [programs, universities] = await Promise.all([
@@ -140,7 +216,7 @@ export async function getCatalogSuggestions(q: string, locale: 'en' | 'zh'): Pro
       sublabel: localized(row.city, row.cityCn), href: `/universities/${encodeURIComponent(row.slug)}`,
     })),
   ];
-  if (suggestionCache.size >= 100) suggestionCache.delete(suggestionCache.keys().next().value ?? '');
+  if (suggestionCache.size >= SUGGESTION_CACHE_MAX) suggestionCache.delete(suggestionCache.keys().next().value ?? '');
   if (startedGeneration === generation) suggestionCache.set(key, { at: Date.now(), value });
   return value;
 }

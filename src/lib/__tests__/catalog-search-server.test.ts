@@ -24,6 +24,35 @@ describe('public catalog server', () => {
     expect(result.rows[0].universityName).toBe('Tsinghua University');
     expect(result.programs?.[0].slug).toBe(row.slug);
   });
+  it('uses the direct page query for empty, unfiltered program browsing', async () => {
+    await searchPublicCatalog(parseCatalogQuery('programs', new URLSearchParams()));
+    expect(rpc).toHaveBeenCalledWith('catalog_browse_programs_v2', {
+      sort_key: 'default', page_number: 1, page_size: 24, include_facets: true,
+    });
+  });
+  it('keeps the general matcher when a program filter is present', async () => {
+    await searchPublicCatalog(parseCatalogQuery('programs', new URLSearchParams('degree=Bachelor')));
+    expect(rpc).toHaveBeenCalledWith('catalog_search_v2', expect.objectContaining({
+      filters: { degree: 'Bachelor' }, include_facets: true,
+    }));
+    expect(rpc).not.toHaveBeenCalledWith('catalog_browse_programs_v2', expect.anything());
+  });
+  it('falls back to the general matcher when the browse migration is unavailable', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202' } });
+    rpc.mockResolvedValueOnce(response);
+    const result = await searchPublicCatalog(parseCatalogQuery('programs', new URLSearchParams()));
+    expect(result.total).toBe(1200);
+    expect(rpc).toHaveBeenNthCalledWith(1, 'catalog_browse_programs_v2', expect.anything());
+    expect(rpc).toHaveBeenNthCalledWith(2, 'catalog_search_v2', expect.anything());
+  });
+  it('reuses facets while paging the same unfiltered result set', async () => {
+    await searchPublicCatalog(parseCatalogQuery('programs', new URLSearchParams()));
+    await searchPublicCatalog(parseCatalogQuery('programs', new URLSearchParams('page=2')));
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenNthCalledWith(2, 'catalog_browse_programs_v2', expect.objectContaining({
+      page_number: 2, include_facets: false,
+    }));
+  });
   it('caches repeated searches and invalidates after a catalog write', async () => {
     const query = parseCatalogQuery('programs', new URLSearchParams('q=CS'));
     await searchPublicCatalog(query); await searchPublicCatalog(query);
