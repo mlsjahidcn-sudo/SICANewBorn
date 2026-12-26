@@ -546,6 +546,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'nav.mainMenu': 'Main navigation',
     'nav.contact': 'Contact',
     'nav.apply': 'Apply Now',
+    'nav.bookConsultation': 'Free consultation',
     // Submenu items (en)
     'nav.universities.all': 'All Universities',
     'nav.universities.allDesc': 'Browse every SICA partner university',
@@ -5259,9 +5260,9 @@ export const translations: Record<Locale, Record<string, string>> = {
     // Phase 148: copy no longer mentions "packages" or "pick your
     // package" — the destination is /counselling (free 10-minute
     // consultation), not /get-started (paid packages).
-    'getStarted.heroCta': 'Get the Admission Kit',
-    'getStarted.bannerCta': 'Get the Admission Kit',
-    'getStarted.inlineCta': 'Get the Admission Kit',
+    'getStarted.heroCta': 'Book a free consultation',
+    'getStarted.bannerCta': 'Book a free consultation',
+    'getStarted.inlineCta': 'Book a free consultation',
     'sales.heroTitle': 'Get into a top Chinese university — without the chaos',
     // Phase 148: removed the "90% / or your money back" guarantee claim.
     // Stats live in src/lib/site-stats.ts and are hidden from URLs.
@@ -5564,7 +5565,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'schol.matchingAndSelection': 'Scholarship matching & selection',
     'schol.applicationReview': 'Application review & polishing',
     'schol.interviewCoaching': 'Interview coaching & prep',
-    'schol.freeService': '100% Free service',
+    'schol.freeService': 'Free initial consultation',
 
     // Compare page
     'compare.breadcrumb': 'Compare',
@@ -5662,6 +5663,18 @@ export const translations: Record<Locale, Record<string, string>> = {
     'consultationCta.ctaSecondary': 'Get the Kit',
     'consultationCta.heroConsult': 'Book a free consultation',
     'consultationCta.heroKit': 'Get the kit, $49',
+    'detail.planNextStep': 'Plan your next step',
+    'detail.planNextStepBody': 'Discuss the program or university, your academic background, funding options and the next application steps with a SICA counselor.',
+    'detail.chooseProgramTitle': 'Explore listed programs',
+    'detail.chooseProgramHelp': '{{count}} public programs are listed. Compare teaching language, published fees and the admissions requirements before applying.',
+    'consultationBooking.whatToDiscuss': 'Bring your intended degree, academic results, preferred intake and budget. We can help identify what needs confirmation.',
+    'consultationCta.freeEyebrow': 'Free 10-minute consultation',
+    'consultationCta.freeTitle': 'Not sure which option fits you?',
+    'consultationCta.freeBody': 'Discuss your study plans, scholarship options and application next steps with a SICA counselor. No account or obligation.',
+    'catalog.consultTitle': 'Need help narrowing your options?',
+    'catalog.consultBody': 'Discuss your preferred subject, qualifications, intake and budget before choosing a university.',
+    'catalog.discussOption': 'Discuss this option with SICA',
+    'detail.sourceNote': 'Source notes (confirm for your intake)',
     'consultationBooking.title': 'Book a free 10-minute consultation',
     'consultationBooking.subtitle': 'Pick a time that suits you — no account, no obligation.',
     'consultationBooking.allOptions': 'See all consultation options',
@@ -6119,7 +6132,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'webinar.cta.trustBadge': '{{count}} successful admissions through SICA',
     'webinar.closedBanner.title': 'This webinar session has ended',
     'webinar.closedBanner.body':
-      'Registration is closed. Get the China Admission Complete Kit 2027 and keep planning your application step by step.',
+      'Registration is closed. Book a free consultation to discuss your study plans and next application steps.',
     'webinar.kitCta': 'Get the Admission Kit, $49',
     // Thank-you: webinar source branch
     'thankYou.webinar.heroTitle': 'Your seat is reserved',
@@ -6855,6 +6868,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'nav.menu.openMenu': '打开主菜单',
     'nav.menu.closeMenu': '关闭菜单',
     'nav.apply': '立即申请',
+    'nav.bookConsultation': '免费咨询',
     // Hero
     'hero.title': '留学中国',
     'hero.tagline': '塑造你的未来',
@@ -11348,9 +11362,9 @@ export const translations: Record<Locale, Record<string, string>> = {
     'sales.eyebrow': '为 YouTube 与 TikTok 观众准备',
     // Phase 148: copy no longer mentions "packages" — destination is
     // /counselling (free 10-minute consultation), not /get-started.
-    'getStarted.heroCta': '获取录取工具包',
-    'getStarted.bannerCta': '获取录取工具包',
-    'getStarted.inlineCta': '获取录取工具包',
+    'getStarted.heroCta': '预约免费咨询',
+    'getStarted.bannerCta': '预约免费咨询',
+    'getStarted.inlineCta': '预约免费咨询',
     'sales.heroTitle': '进入中国顶尖大学 — 不再手忙脚乱',
     // Phase 148: removed the "90% / 不成功按比例退款" claim.
     'sales.heroSubtitle': '真实学生。真实录取通知书。先免费和 SICA 招生顾问聊聊。',
@@ -11639,7 +11653,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'schol.matchingAndSelection': '奖学金匹配与选校建议',
     'schol.applicationReview': '申请材料审核与润色',
     'schol.interviewCoaching': '面试辅导与模拟',
-    'schol.freeService': '全程免费服务',
+    'schol.freeService': '免费初次咨询',
 
     // 对比页
     'compare.breadcrumb': '对比',
@@ -11737,6 +11751,18 @@ export const translations: Record<Locale, Record<string, string>> = {
     'consultationCta.ctaSecondary': '获取工具包',
     'consultationCta.heroConsult': '预约免费咨询',
     'consultationCta.heroKit': '获取工具包（$49）',
+    'detail.planNextStep': '规划下一步',
+    'detail.planNextStepBody': '与 SICA 顾问讨论该专业或院校、你的学术背景、资助机会和申请步骤。',
+    'detail.chooseProgramTitle': '浏览已收录专业',
+    'detail.chooseProgramHelp': '目前收录 {{count}} 个公开专业。申请前请比较授课语言、公布的学费和入学要求。',
+    'consultationBooking.whatToDiscuss': '请准备意向学位、学术成绩、计划入学季和预算。顾问可协助确认需要核实的信息。',
+    'consultationCta.freeEyebrow': '免费 10 分钟咨询',
+    'consultationCta.freeTitle': '不确定哪个选项适合你？',
+    'consultationCta.freeBody': '与 SICA 顾问讨论留学计划、奖学金和申请步骤。无需注册，预约无义务。',
+    'catalog.consultTitle': '需要帮助缩小选择范围？',
+    'catalog.consultBody': '选择院校前，讨论意向专业、学历、入学季和预算。',
+    'catalog.discussOption': '与 SICA 讨论该选项',
+    'detail.sourceNote': '来源备注（请按入学季确认）',
     'consultationBooking.title': '预约免费 10 分钟咨询',
     'consultationBooking.subtitle': '选一个方便你的时间——无需注册，无任何义务。',
     'consultationBooking.allOptions': '查看全部咨询选项',
@@ -12175,7 +12201,7 @@ export const translations: Record<Locale, Record<string, string>> = {
     'webinar.cta.trustBadge': 'SICA 已协助获得 {{count}} 次成功录取',
     'webinar.closedBanner.title': '本场讲座已结束',
     'webinar.closedBanner.body':
-      '报名已截止。获取 2027 中国留学完整录取工具包，继续按步骤规划申请。',
+      '报名已截止。预约免费咨询，讨论你的留学计划与下一步申请。',
     'webinar.kitCta': '获取录取工具包，$49',
     // Thank-you: webinar source branch
     'thankYou.webinar.heroTitle': '您的席位已预留',

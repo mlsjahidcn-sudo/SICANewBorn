@@ -12,6 +12,7 @@ describe('public result facts', () => {
     expect(screen.queryByText('Scholarship available')).not.toBeInTheDocument();
     const href = screen.getByRole('link', { name: 'Computer Science' }).getAttribute('href');
     expect(href).toContain('from=q%3DCS%26city%3DBeijing%26page%3D2');
+    expect(screen.getByRole('link', { name: 'Discuss this option with SICA' })).toHaveAttribute('href', '/counselling?from=catalog_programs&program=computer-science&university=tsinghua#book');
   });
   it('links university matches back to the same subject and school', () => {
     render(<I18nProvider initialLocale="en"><CatalogResultRow row={{ ...row, name: 'Tsinghua University', slug: 'tsinghua', matchingProgramCount: 3 }} query={parseCatalogQuery('universities', new URLSearchParams('q=English+CS&city=Beijing'))} position={0} /></I18nProvider>);

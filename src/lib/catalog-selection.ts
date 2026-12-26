@@ -31,3 +31,12 @@ export function selectionTopic(selection: CatalogSelection | null, topic: string
 export function selectionNotes(selection: CatalogSelection | null, notes: string | null): string | null {
   return selection ? [`Selected catalog entry: ${selectionLabel(selection)} (${selection.sourcePath})`, notes].filter(Boolean).join('\n\n') : notes;
 }
+
+/** Only public route paths, never free-text queries, credentials or arbitrary URLs. */
+export function consultationSourcePage(value: unknown, from?: unknown): string {
+  if (typeof value === 'string' && value.length <= 180 && /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/.test(value) && !/^\/(?:admin|student|partner|api|login|auth|apply|assessment)(?:\/|$)/.test(value)) return value;
+  if (from === 'catalog_programs') return '/programs';
+  if (from === 'catalog_universities') return '/universities';
+  if (from === 'home_hero') return '/';
+  return '/counselling';
+}

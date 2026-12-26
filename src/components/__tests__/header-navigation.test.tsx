@@ -23,6 +23,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('public desktop header navigation', () => {
+  it('makes booking reachable and carries the current program context', () => {
+    route.pathname = '/programs/computer-science';
+    renderHeader();
+    expect(screen.getByRole('link', { name: 'Free consultation' })).toHaveAttribute('href', '/counselling?from=navigation&program=computer-science&sourcePage=%2Fprograms%2Fcomputer-science#book');
+  });
   it('keeps the catalog links direct and the logo as the home destination', () => {
     renderHeader();
     const navigation = screen.getByRole('navigation', { name: 'Main navigation' });

@@ -19,6 +19,7 @@ export function CatalogResultRow({ row, query, position }: { row: CatalogRow; qu
   const typeLabel = local(row.type, row.typeCn);
   // Disciplines are stored in English only, so the Chinese UI skips them.
   const subjects = locale === 'zh' ? [] : (row.disciplines ?? []).slice(0, 3);
+  const consultationParams = new URLSearchParams({ from: `catalog_${query.kind}`, ...(query.kind === 'programs' ? { program: row.slug, ...(row.universitySlug ? { university: row.universitySlug } : {}) } : { university: row.slug }) });
   const click = (): void => track(query.kind === 'programs' ? 'program_click' : 'university_click', { slug: row.slug, position, locale });
   return <article className="group border border-gray-200 bg-white px-4 py-5 transition-colors hover:border-[#1B2A4A]/40 sm:px-6">
     <div className="flex min-w-0 gap-3 sm:gap-4">
@@ -52,6 +53,7 @@ export function CatalogResultRow({ row, query, position }: { row: CatalogRow; qu
           <Link href={catalogHref({ kind: 'programs', q: query.q, filters: { university: row.slug, ...(query.filters.city ? { city: query.filters.city } : {}) }, sort: query.q ? 'relevance' : 'default', page: 1, limit: 24 })} className="inline-flex items-center gap-1.5 font-semibold text-[#9B1B30] underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-[#9B1B30]">{t('catalog.viewPrograms')}<ArrowRight className="h-4 w-4 text-[#1B2A4A]" aria-hidden="true" /></Link>
           </div>
         </>}
+        <div className="mt-3"><Link prefetch={false} href={`/counselling?${consultationParams}#book`} onClick={() => track('apply_click', { location: `catalog_${query.kind}_row_booking`, slug: row.slug, locale })} className="inline-flex min-h-9 items-center text-xs font-semibold text-[#9B1B30] underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-[#9B1B30]">{t('catalog.discussOption')}</Link></div>
         {query.q && row.matchReason && row.matchReason !== 'title' && <p className="mt-3 text-xs text-gray-500">{t(`catalog.match.${row.matchReason}`)}</p>}
       </div>
     </div>

@@ -20,6 +20,7 @@ export function DetailEvidence({ evidence, recordedIntake, recordedDeadline }: {
     <dl className="space-y-3">
       <div><dt className="font-semibold text-[#1B2A4A]">{t('detail.recordedIntake')}</dt><dd className="break-words">{intake || recordedIntake || t('detail.confirmFunding')}</dd></div>
       {verified && intake && evidence?.intakeStatus && evidence.intakeStatus !== 'unknown' && <div><dt className="font-semibold text-[#1B2A4A]">{t('detail.recordedStatus')}</dt><dd>{t(expired ? 'detail.deadlinePassed' : `detail.availability.${evidence.intakeStatus}`)}</dd></div>}
+      {verified && evidence?.sourceNote && <div><dt className="font-semibold text-[#1B2A4A]">{t('detail.sourceNote')}</dt><dd className="break-words">{evidence.sourceNote}</dd></div>}
       {(deadline || recordedDeadline) && <div><dt className="font-semibold text-[#1B2A4A]">{t(deadline && intake ? 'detail.intakeDeadline' : 'detail.unassignedDeadline')}</dt><dd>{deadline || recordedDeadline}</dd></div>}
     </dl>
     <p className="mt-3">{t('detail.deadlineNote')}</p>

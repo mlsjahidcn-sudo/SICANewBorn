@@ -4,13 +4,10 @@ import { ConsultationCta } from '../ConsultationCta';
 
 const tMock = vi.fn((key: string) => {
   const map: Record<string, string> = {
-    'consultationCta.eyebrow': 'China Admission Kit 2027',
-    'consultationCta.title': 'Apply on your own with the complete kit',
-    'consultationCta.subtitle': '11 guides, templates and a university database.',
-    'consultationCta.ctaPrimary': 'Get the Kit',
-    'consultationCta.ctaSecondary': 'Get the Kit',
+    'consultationCta.freeEyebrow': 'Free consultation',
+    'consultationCta.freeTitle': 'Find your study options',
+    'consultationCta.freeBody': 'Talk with SICA about your next steps.',
     'consultationCta.heroConsult': 'Book a free consultation',
-    'consultationCta.heroKit': 'Get the kit, $49',
   };
   return map[key] ?? key;
 });
@@ -51,43 +48,28 @@ beforeEach(() => {
   trackMock.mockClear();
 });
 
-describe('ConsultationCta — Admission Kit buy-only', () => {
-  it('links primary CTA to /china-admission-kit with ?from=<slug>', () => {
-    render(<ConsultationCta slug="tsinghua-university" />);
-    const links = screen.getAllByRole('link', { name: /Get the Kit/i });
-    expect(links[0]).toHaveAttribute('href', '/china-admission-kit?from=tsinghua-university');
+
+describe('ConsultationCta — consultation only', () => {
+  it('has one contextual booking CTA and tracks attribution', () => {
+    render(<ConsultationCta slug="tsinghua-university" sourcePage="/universities/tsinghua-university" />);
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent('Book a free consultation');
+    expect(links[0]).toHaveAttribute('href', '/counselling?from=tsinghua-university&sourcePage=%2Funiversities%2Ftsinghua-university#book');
+    links[0].click();
+    expect(trackMock).toHaveBeenCalledWith('apply_click', expect.objectContaining({location: 'consult_tsinghua-university'}));
   });
 
-  it('links primary CTA to /china-admission-kit when slug is omitted', () => {
+  it('books a general consultation without a slug', () => {
     render(<ConsultationCta />);
-    const links = screen.getAllByRole('link', { name: /Get the Kit/i });
-    expect(links[0]).toHaveAttribute('href', '/china-admission-kit');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/counselling?from=generic#book');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
-  it('does not offer a counselling secondary CTA', () => {
-    render(<ConsultationCta slug="tsinghua-university" />);
-    expect(screen.queryByRole('link', { name: /counselling/i })).toBeNull();
-  });
-
-  it('tracks apply_click with kit location prefix', () => {
-    render(<ConsultationCta slug="tsinghua-university" />);
-    const cta = screen.getAllByRole('link', { name: /Get the Kit/i })[0];
-    cta.click();
-    expect(trackMock).toHaveBeenCalledWith(
-      'apply_click',
-      expect.objectContaining({
-        location: 'kit_tsinghua-university',
-        slug: 'tsinghua-university',
-        locale: 'en',
-      }),
-    );
-  });
-
-  it('renders the hero CTA compact layout when variant="hero"', () => {
+  it('renders only a booking CTA in the homepage hero', () => {
     render(<ConsultationCta variant="hero" slug="home_hero" />);
-    const consult = screen.getByRole('link', { name: /Book a free consultation/i });
-    expect(consult).toHaveAttribute('href', '/counselling?from=home_hero');
-    const kit = screen.getByRole('link', { name: /Get the kit, \$49/i });
-    expect(kit).toHaveAttribute('href', '/china-admission-kit?from=home_hero');
+    expect(screen.getByRole('link', { name: /Book a free consultation/i })).toHaveAttribute('href', '/counselling?from=home_hero#book');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.queryByText(/Get the kit/i)).not.toBeInTheDocument();
   });
 });

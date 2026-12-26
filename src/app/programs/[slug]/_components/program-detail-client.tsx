@@ -11,9 +11,9 @@ import { type Program, type University } from '@/lib/data';
 import { ArrowRight, Check, MapPin } from 'lucide-react';
 import { RelatedNews } from '@/components/RelatedNews';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { DetailBack, DetailFacts, DetailNav, DetailNotice, DetailSection, DetailSpec, detailContainer, detailKitHref, detailLink, useDetailSection } from '@/components/public-detail/detail-ui';
+import { DetailBack, DetailFacts, DetailNav, DetailNotice, DetailSection, DetailSpec, detailContainer, detailLink, useDetailSection } from '@/components/public-detail/detail-ui';
 import { ConsultationBookingCard } from '@/components/public-detail/consultation-booking-card';
-import { scrollToBooking } from '@/components/public-detail/booking-anchor';
+import { scrollToBooking, BOOKING_ANCHOR_ID } from '@/components/public-detail/booking-anchor';
 import type { CatalogSelection } from '@/lib/catalog-selection';
 import { catalogLabel, detailText, localizedDetail, localizedItems } from '@/lib/detail-content';
 import { buildProgramHeading, teachingLanguageLabel } from '@/lib/program-seo';
@@ -58,12 +58,6 @@ export default function ProgramDetailClient({ program, university, relatedProgra
     programNameCn: program.nameCn,
     sourcePath: `/programs/${program.slug}`,
   };
-  const kitHref = detailKitHref({
-    universitySlug: program.universitySlug,
-    name: uniName || name,
-    programSlug: program.slug,
-    programName: name,
-  });
   const sections = [
     { key: 'overview', label: t('prog.overview') },
     { key: 'requirements', label: t('prog.requirements') },
@@ -71,11 +65,11 @@ export default function ProgramDetailClient({ program, university, relatedProgra
     ...(curriculum.length ? [{ key: 'curriculum', label: t('prog.curriculum') }] : []),
   ];
   const evidence = program.detailVerification;
-  const listedIntake = datedIntake(text(program.intake, program.intakeCn), evidence);
+  const listedIntake = datedIntake(text(program.intake, program.intakeCn), evidence) || text(program.intake, program.intakeCn);
   const facts = [
     { label: t('prog.duration'), value: text(program.duration, program.durationCn) || missing },
     { label: t('prog.tuitionLabel'), value: text(program.tuition) || missing },
-    { label: t('detail.datedIntake'), value: listedIntake || t('detail.confirmFunding') },
+    { label: t('detail.recordedIntake'), value: listedIntake || missing },
     { label: t('prog.language'), value: language },
   ];
   const universityHref = university ? (universityReturn || `/universities/${university.slug}`) : '';
@@ -110,9 +104,9 @@ export default function ProgramDetailClient({ program, university, relatedProgra
             ) : null}
             </div>
             <div className="mt-4 lg:mt-0">
-              <Link data-detail-primary href={kitHref} onClick={() => track('apply_click', { location: 'program_hero_kit', slug: program.slug, locale })} className={`${detailLink} w-full sm:w-auto`}>
-                {t('consultationCta.ctaPrimary')}
-              </Link>
+              <a data-detail-primary href={`#${BOOKING_ANCHOR_ID}`} onClick={(event) => { event.preventDefault(); track('apply_click', { location: 'program_hero_booking', slug: program.slug, locale }); scrollToBooking(); }} className={`${detailLink} w-full sm:w-auto`}>
+                {t('consultationCta.heroConsult')}
+              </a>
             </div>
             </div>
             <div className="mt-5"><DetailFacts facts={facts} /></div>
@@ -129,6 +123,7 @@ export default function ProgramDetailClient({ program, university, relatedProgra
                 <p className="whitespace-pre-line text-sm leading-7 text-gray-600 sm:text-base">{text(program.description, program.descriptionCn) || t('detail.programDescriptionMissing')}</p>
                 <EvidenceSource evidence={evidence} />
               </DetailSection>
+              <DetailEvidence evidence={evidence} recordedIntake={text(program.intake, program.intakeCn)} />
               {program.scholarshipAvailable === true ? (
                 <DetailNotice title={t('detail.fundingListed')}>{t('detail.fundingFlagNote')}</DetailNotice>
               ) : (
@@ -137,11 +132,11 @@ export default function ProgramDetailClient({ program, university, relatedProgra
               <div className="grid gap-3 sm:grid-cols-2">
                 <button type="button" onClick={() => selectSection('requirements')} className="border border-gray-200 bg-white p-5 text-left transition-colors duration-150 hover:border-[#9B1B30]">
                   <span className="block text-base font-semibold text-[#1B2A4A]">{t('prog.requirements')}</span>
-                  <span className="mt-2 block text-sm leading-6 text-gray-600">{requirements.length > 0 ? t('detail.publishedRequirements') : t('detail.requirementsMissingTitle')}</span>
+                  <span className="mt-2 block text-sm leading-6 text-gray-600">{requirements.length > 0 ? requirements.slice(0, 2).join(' · ') : t('detail.requirementsMissingTitle')}</span>
                 </button>
                 <button type="button" onClick={() => selectSection('tuition')} className="border border-gray-200 bg-white p-5 text-left transition-colors duration-150 hover:border-[#9B1B30]">
                   <span className="block text-base font-semibold text-[#1B2A4A]">{t('detail.costsFunding')}</span>
-                  <span className="mt-2 block text-sm leading-6 text-gray-600">{text(program.tuition) || missing}</span>
+                  <span className="mt-2 block text-sm leading-6 text-gray-600">{text(program.tuition) || missing} · {scholarship}</span>
                 </button>
               </div>
             </TabsContent>
@@ -203,7 +198,6 @@ export default function ProgramDetailClient({ program, university, relatedProgra
               selection={bookingSelection}
               name={uniName || name}
               surface="program_detail"
-              kitHref={kitHref}
             />
             <Link href={`/programs?university=${encodeURIComponent(program.universitySlug)}`} className="flex items-center gap-3 border border-gray-200 bg-white p-5 text-sm font-semibold transition-colors duration-150 hover:border-[#9B1B30]">
               <span className="min-w-0 flex-1">{t('detail.moreAtUniversity')}</span>
@@ -214,7 +208,13 @@ export default function ProgramDetailClient({ program, university, relatedProgra
       </Tabs>
 
       <DetailFaq items={buildProgramFaqItems(program, uniName, locale)} />
-      <DetailActionBar href={kitHref} name={`${name}${uniName ? ` — ${uniName}` : ''}`} slug={program.slug} assessmentHref={kitHref} />
+      <div className={`${detailContainer} pb-8`}>
+        <section className="flex flex-col gap-4 border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div><h2 className="text-lg font-bold">{t('detail.planNextStep')}</h2><p className="mt-1 max-w-xl text-sm leading-6 text-gray-600">{t('detail.planNextStepBody')}</p></div>
+          <a href={`#${BOOKING_ANCHOR_ID}`} onClick={(event) => { event.preventDefault(); track('apply_click', { location: 'program_after_faq_booking', slug: program.slug, locale }); scrollToBooking(); }} className={`${detailLink} shrink-0`}>{t('consultationCta.heroConsult')}</a>
+        </section>
+      </div>
+      <DetailActionBar name={`${name}${uniName ? ` — ${uniName}` : ''}`} slug={program.slug} assessmentHref={`/assessment?${new URLSearchParams({ university: program.universitySlug, program: program.slug })}#assessment-form`} />
 
       {relatedPrograms.length > 0 ? (
         <section className="border-y border-gray-200 bg-white py-12">

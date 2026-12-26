@@ -1,4 +1,5 @@
 import { selectionForPage } from '@/lib/catalog-selection-server';
+import { consultationSourcePage } from '@/lib/catalog-selection';
 import type { Metadata } from 'next';
 import { buildLanguageAlternates } from '@/lib/alternates';
 import {
@@ -61,7 +62,9 @@ const FAQ_ITEMS = [
 ] as const;
 
 export default async function CounsellingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const context = await selectionForPage(await searchParams);
+  const params = await searchParams;
+  const context = await selectionForPage(params);
+  const sourcePage = consultationSourcePage(params.sourcePage, params.from);
   const t = await getServerT();
 
   // Phase 147: FAQPage JSON-LD — reads the same i18n keys as the
@@ -179,7 +182,7 @@ export default async function CounsellingPage({ searchParams }: { searchParams: 
 
       {/* Booking wizard */}
       <section className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-16">
-        <BookingWizard {...context} />
+        <BookingWizard {...context} sourcePage={sourcePage} />
       </section>
 
       {/* Phase 147 (Task 7): FAQ about the session itself. The
@@ -209,21 +212,6 @@ export default async function CounsellingPage({ searchParams }: { searchParams: 
         </div>
       </section>
 
-      {/* Admission Kit cross-sell */}
-      <section className="bg-[#1B2A4A]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 text-center">
-          <h2 className="text-xl sm:text-2xl font-bold text-white">
-            {t('counselling.crossSellTitle')}
-          </h2>
-          <p className="mt-3 text-gray-300 max-w-xl mx-auto">{t('counselling.crossSellBody')}</p>
-          <a
-            href="/china-admission-kit?from=counselling-footer"
-            className="inline-block mt-6 px-8 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
-          >
-            {t('counselling.crossSellCta')}
-          </a>
-        </div>
-      </section>
     </div>
   );
 }

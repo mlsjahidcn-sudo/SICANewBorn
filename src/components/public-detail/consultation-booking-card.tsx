@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { WHATSAPP_PHONE } from '@/lib/contact';
 import { track, type BookingSurface } from '@/lib/analytics';
 import { BookingWizard } from '@/components/counselling/booking-wizard';
+import { BOOKING_ANCHOR_ID } from './booking-anchor';
 import { detailCounsellingHref } from '@/components/public-detail/detail-ui';
 import type { CatalogSelection } from '@/lib/catalog-selection';
 
@@ -27,7 +28,6 @@ export function ConsultationBookingCard({
   selection,
   name,
   surface,
-  kitHref,
 }: {
   /** The catalog entry this booking is about — sent to the API and shown to the visitor. */
   selection: CatalogSelection;
@@ -35,8 +35,6 @@ export function ConsultationBookingCard({
   name: string;
   /** Which detail page rendered the card — tags the GA funnel events. */
   surface: Exclude<BookingSurface, 'counselling'>;
-  /** The paid China Admission Kit — kept reachable from the card it replaced. */
-  kitHref?: string;
 }): ReactElement {
   const { t, locale } = useI18n();
   const slug = selection.programSlug ?? selection.universitySlug;
@@ -52,6 +50,7 @@ export function ConsultationBookingCard({
 
   return (
     <section
+      id={BOOKING_ANCHOR_ID}
       data-booking-anchor
       tabIndex={-1}
       className="scroll-mt-24 border border-gray-200 border-t-4 border-t-[#9B1B30] bg-white shadow-sm"
@@ -60,6 +59,7 @@ export function ConsultationBookingCard({
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">{t('detail.withSica')}</p>
         <h2 className="mt-2 text-xl font-bold tracking-tight text-[#1B2A4A]">{t('consultationBooking.title')}</h2>
         <p className="mt-2 text-sm leading-6 text-gray-600">{t('consultationBooking.subtitle')}</p>
+        <p className="mt-2 text-xs leading-5 text-gray-500">{t('consultationBooking.whatToDiscuss')}</p>
       </div>
 
       {/* The form itself — no separate border or padding, the card is the box. */}
@@ -68,15 +68,6 @@ export function ConsultationBookingCard({
       </div>
 
       <div className="border-t border-gray-100 px-5 pb-5 pt-4 sm:px-6">
-        {kitHref ? (
-          <Link
-            href={kitHref}
-            className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-[#9B1B30] hover:underline"
-          >
-            {t('consultationCta.ctaPrimary')}
-            <ArrowRight className="h-4 w-4 text-[#1B2A4A]" />
-          </Link>
-        ) : null}
         <Link
           href={`/assessment?${assessment}#assessment-form`}
           className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-[#9B1B30] hover:underline"

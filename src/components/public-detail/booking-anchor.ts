@@ -12,6 +12,7 @@
  * what it is.
  */
 export const BOOKING_ANCHOR_SELECTOR = '[data-booking-anchor]';
+export const BOOKING_ANCHOR_ID = 'book-consultation';
 
 /**
  * Scroll the booking card into view and move focus to it.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Search, X } from 'lucide-react';
+import { CalendarCheck, Loader2, Search, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 import { pageNumbers } from '@/lib/pagination';
@@ -83,6 +83,9 @@ export function CatalogClient({ initialQuery, initialResult }: Props): ReactElem
   const facets = result?.facets ?? {};
   const active = Object.entries(query.filters) as [CatalogFilterKey, string][];
   const isProgram = kind === 'programs';
+  const consultationParams = new URLSearchParams({ from: `catalog_${kind}` });
+  if (isProgram && query.filters.university) consultationParams.set('university', query.filters.university);
+  const consultationHref = `/counselling?${consultationParams}#book`;
   const sorts = isProgram ? ['default', ...(query.q ? ['relevance'] : []), 'tuition', 'name', 'intake'] : ['ranking', ...(query.q ? ['relevance'] : []), 'qsWorld', 'rating', 'name'];
 
   return <div className="min-h-screen bg-[#FAFAF8] text-[#1B2A4A]">
@@ -112,6 +115,10 @@ export function CatalogClient({ initialQuery, initialResult }: Props): ReactElem
         })}
         <button type="button" onClick={clear} className="px-2 py-1 text-xs font-semibold text-[#9B1B30] underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-[#9B1B30]">{t('filter.clearAll')}</button>
       </div>}
+      <aside className="mb-5 flex flex-col gap-3 border border-gray-200 border-l-4 border-l-[#9B1B30] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 className="font-semibold">{t('catalog.consultTitle')}</h2><p className="mt-1 text-sm text-gray-600">{t('catalog.consultBody')}</p></div>
+        <Link href={consultationHref} onClick={() => track('apply_click', { location: `catalog_${kind}_booking`, slug: query.filters.university || 'none', locale })} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-[#9B1B30] px-4 py-2 text-sm font-semibold text-white hover:bg-[#7A1526] focus-visible:ring-2 focus-visible:ring-[#9B1B30] focus-visible:ring-offset-2"><CalendarCheck className="h-4 w-4" aria-hidden />{t('consultationCta.heroConsult')}</Link>
+      </aside>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p role="status" aria-live="polite" className="text-sm text-gray-600">{pending ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin text-[#1B2A4A]" />{t('catalog.updating')}</span> : result ? t(isProgram ? result.total === 1 ? 'catalog.programCountOne' : 'catalog.programCount' : result.total === 1 ? 'catalog.universityCountOne' : 'catalog.universityCount', { count: result.total.toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US') }) : ''}</p>
         <label className="flex items-center gap-2 text-xs text-gray-600"><span>{t('catalog.sort')}</span><select value={query.sort} onChange={(event) => commit({ ...query, sort: event.target.value, page: 1 })} className="h-10 max-w-[180px] rounded-none border border-gray-300 bg-white px-2.5 text-sm text-[#1B2A4A] outline-none focus:ring-2 focus:ring-[#9B1B30]/30">
