@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { cookies } from 'next/headers';
-import { DevInspector } from '@/components/dev-inspector';
 import './globals.css';
 import { ClientLayout } from '@/components/client-layout';
 import { inter } from '@/app/fonts';
@@ -101,7 +100,6 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const isDev = process.env.COZE_PROJECT_ENV === 'DEV';
   const initialLocale = await readLocaleCookie();
 
   // Live catalogue counts for the footer's trust micro-stats. Three
@@ -123,7 +121,6 @@ export default async function RootLayout({
   return (
     <html lang={initialLocale} className={inter.variable}>
       <body className={`${inter.className} antialiased`} suppressHydrationWarning>
-        {isDev && <DevInspector />}
         {/* Global JSON-LD structured data for SEO.
           //
           // These were `<Script strategy="beforeInteractive">`. That
