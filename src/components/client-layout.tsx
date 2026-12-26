@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation';
 import type { Locale } from '@/lib/i18n-translations';
 import type { CatalogCounts } from '@/lib/data-fetcher';
 import { PUBLIC_WEBINAR_ENABLED, PUBLIC_WEBINAR_POPUP_ENABLED } from '@/lib/webinar-config';
+import { WebMcpTools } from '@/components/webmcp-tools';
 
 /**
  * Phase 67: dynamic-import the floating/overlay widgets so they
@@ -80,6 +81,9 @@ export function ClientLayout({
     <I18nProvider initialLocale={initialLocale}>
       <div className={`flex min-h-screen flex-col ${isDetail ? 'pb-24 lg:pb-0' : ''}`}>
         <Header onMobileMenuChange={setMobileMenuOpen} />
+        {/* Registers the site's read-only tools on navigator.modelContext for
+            in-browser agents. Renders nothing; no-op without WebMCP. */}
+        <WebMcpTools />
         <main className="flex-1">{children}</main>
         <Footer counts={catalogCounts} />
         {/* Promotions yield to navigation, form entry and open dialogs:

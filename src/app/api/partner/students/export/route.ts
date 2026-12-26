@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
       .from('partner_students')
       .select('*')
       .order(sort, { ascending })
-      .limit(MAX_EXPORT_ROWS);
+      .limit(MAX_EXPORT_ROWS + 1);
 
     if (archivedParam === 'only') {
       query = query.not('archived_at', 'is', null);
@@ -117,10 +117,17 @@ export async function GET(request: NextRequest) {
       created_at: string | null;
     }>;
 
+    // Fetch one row past the cap so truncation is detectable. With a
+    // plain `.limit(MAX_EXPORT_ROWS)` the `rows.length > MAX_EXPORT_ROWS`
+    // test below could never be true, so a capped export was silently
+    // never flagged to the partner.
+    const truncated = rows.length > MAX_EXPORT_ROWS;
+    const exportRows = truncated ? rows.slice(0, MAX_EXPORT_ROWS) : rows;
+
     // Application + document counts for the exported slice — batched
     // IN queries (the auth-bound client is already RLS-scoped to this
     // partner). Both are best-effort; a failure leaves the column at 0.
-    const ids = rows.map((r) => r.id);
+    const ids = exportRows.map((r) => r.id);
     const appCounts = new Map<string, number>();
     const docCounts = new Map<string, number>();
     if (ids.length > 0) {
@@ -152,9 +159,6 @@ export async function GET(request: NextRequest) {
         }
       }
     }
-
-    const truncated = rows.length > MAX_EXPORT_ROWS;
-    const exportRows = truncated ? rows.slice(0, MAX_EXPORT_ROWS) : rows;
 
     const header = toCsvRow([...CSV_COLUMNS]);
     const body = exportRows.map((r) =>

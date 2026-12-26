@@ -8,6 +8,7 @@ import { slugify } from '@/lib/catalog-mappers';
 
 import { SITE_URL } from '@/lib/site-url';
 import { PUBLIC_WEBINAR_ENABLED } from '@/lib/webinar-config';
+import { resolveRouteLastmod } from '@/lib/sitemap-lastmod';
 interface SitemapEntry {
   slug: string;
   updated_at?: string;
@@ -49,6 +50,15 @@ async function fetchAllCatalogRows(
     if (data.length < SITEMAP_PAGE_SIZE) break;
   }
   return rows;
+}
+
+function withRouteLastmod(entries: MetadataRoute.Sitemap, routePath?: string): MetadataRoute.Sitemap {
+  return entries.map((entry) => {
+    if (entry.lastModified) return entry;
+    const pathname = entry.url.startsWith(SITE_URL) ? entry.url.slice(SITE_URL.length) || '/' : entry.url;
+    const lastModified = resolveRouteLastmod(routePath ?? pathname);
+    return lastModified ? { ...entry, lastModified } : entry;
+  });
 }
 
 export async function loadSitemapParts(): Promise<{
@@ -345,12 +355,36 @@ export async function loadSitemapParts(): Promise<{
     }
   }
 
+  // Freshness for pages DERIVED from catalogue rows: such a page
+  // changes when one of its source rows does, so the newest source
+  // updated_at is the honest lastmod. No updated_at anywhere in the
+  // source set means no lastmod at all — an invented date is worse than
+  // a missing one.
+  const universityUpdatedAt = new Map<string, string>();
+  for (const university of universities) {
+    if (university.slug && university.updated_at) universityUpdatedAt.set(university.slug, university.updated_at);
+  }
+
+  const cityUpdatedAt = new Map<string, string>();
+  for (const university of universities) {
+    const slug = citySlug(university.city ?? '');
+    if (!slug || !university.updated_at) continue;
+    const previous = cityUpdatedAt.get(slug);
+    if (!previous || Date.parse(university.updated_at) > Date.parse(previous)) {
+      cityUpdatedAt.set(slug, university.updated_at);
+    }
+  }
+
   // Derive cities from the same complete university dataset as profile URLs.
-  const cityUrls: MetadataRoute.Sitemap = [...new Set(universities.map((u) => citySlug(u.city ?? '')).filter(Boolean))].sort().map((slug) => ({
-    url: `${SITE_URL}/study-in-china/${slug}`,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
+  const cityUrls: MetadataRoute.Sitemap = [...new Set(universities.map((u) => citySlug(u.city ?? '')).filter(Boolean))].sort().map((slug) => {
+    const updatedAt = cityUpdatedAt.get(slug);
+    return {
+      url: `${SITE_URL}/study-in-china/${slug}`,
+      ...(updatedAt ? { lastModified: new Date(updatedAt) } : {}),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    };
+  });
 
   const universityUrls: MetadataRoute.Sitemap = universities.map((entry: SitemapEntry) => ({
     url: `${SITE_URL}/universities/${entry.slug}`,
@@ -401,11 +435,18 @@ export async function loadSitemapParts(): Promise<{
       comparePairs.push({ a: compareScopeSlugs[i], b: compareScopeSlugs[j] });
     }
   }
-  const compareUrls: MetadataRoute.Sitemap = comparePairs.map((p) => ({
-    url: `${SITE_URL}/universities/compare/${p.a}/vs/${p.b}`,
-    changeFrequency: 'monthly',
-    priority: 0.75,
-  }));
+  const compareUrls: MetadataRoute.Sitemap = comparePairs.map((p) => {
+    const stamps = [universityUpdatedAt.get(p.a), universityUpdatedAt.get(p.b)].filter(
+      (value): value is string => Boolean(value),
+    );
+    const newest = stamps.length > 0 ? stamps.reduce((a, b) => (Date.parse(a) > Date.parse(b) ? a : b)) : null;
+    return {
+      url: `${SITE_URL}/universities/compare/${p.a}/vs/${p.b}`,
+      ...(newest ? { lastModified: new Date(newest) } : {}),
+      changeFrequency: 'monthly' as const,
+      priority: 0.75,
+    };
+  });
 
   // Per-university subpages — scholarships and programs
   // subroutes. Phase 159: capped to the top COMPARE_TOP_N so the
@@ -414,18 +455,24 @@ export async function loadSitemapParts(): Promise<{
   // the per-uni detail (the per-uni URL itself is in the sitemap
   // — see universityUrls above — so crawlers can discover the
   // subpages through internal links).
-  const rankedUniSubUrls: MetadataRoute.Sitemap = compareScopeSlugs.flatMap((s) => [
-    {
-      url: `${SITE_URL}/universities/${s}/scholarships`,
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}/universities/${s}/programs`,
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-  ]);
+  const rankedUniSubUrls: MetadataRoute.Sitemap = compareScopeSlugs.flatMap((s) => {
+    const updatedAt = universityUpdatedAt.get(s);
+    const lastModified = updatedAt ? { lastModified: new Date(updatedAt) } : {};
+    return [
+      {
+        url: `${SITE_URL}/universities/${s}/scholarships`,
+        ...lastModified,
+        changeFrequency: 'monthly' as const,
+        priority: 0.7,
+      },
+      {
+        url: `${SITE_URL}/universities/${s}/programs`,
+        ...lastModified,
+        changeFrequency: 'monthly' as const,
+        priority: 0.7,
+      },
+    ];
+  });
 
   // /majors per-discipline pages — the /majors index lives in seoHubPages.
   // (lowercased, hyphens). The /majors/[discipline] route generates its
@@ -442,18 +489,33 @@ export async function loadSitemapParts(): Promise<{
         .map(slugify),
     ),
   );
-  const majorUrls: MetadataRoute.Sitemap = DISCIPLINE_SLUGS.map((d) => ({
-    url: `${SITE_URL}/majors/${d}`,
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }));
+  const disciplineUpdatedAt = new Map<string, string>();
+  for (const program of programs) {
+    if (!program.discipline || !program.updated_at) continue;
+    const slug = slugify(program.discipline);
+    const previous = disciplineUpdatedAt.get(slug);
+    if (!previous || Date.parse(program.updated_at) > Date.parse(previous)) {
+      disciplineUpdatedAt.set(slug, program.updated_at);
+    }
+  }
+
+  const majorUrls: MetadataRoute.Sitemap = DISCIPLINE_SLUGS.map((d) => {
+    const updatedAt = disciplineUpdatedAt.get(d);
+    return {
+      url: `${SITE_URL}/majors/${d}`,
+      ...(updatedAt ? { lastModified: new Date(updatedAt) } : {}),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    };
+  });
 
   // Per-scholarship /eligible-countries subpage — 10 real scholarships.
   const scholarshipEligibilityUrls: MetadataRoute.Sitemap = scholarships
     .filter((s: { slug: string }) => s.slug.includes('scholarship') || s.slug.startsWith('csc-'))
-    .map((s: { slug: string }) => ({
+    .map((s: { slug: string; updated_at?: string }) => ({
       url: `${SITE_URL}/scholarships/${s.slug}/eligible-countries`,
-      changeFrequency: 'monthly',
+      ...(s.updated_at ? { lastModified: new Date(s.updated_at) } : {}),
+      changeFrequency: 'monthly' as const,
       priority: 0.65,
     }));
 
@@ -500,20 +562,20 @@ export async function loadSitemapParts(): Promise<{
   }
 
   const pages: MetadataRoute.Sitemap = [
-    ...staticPages,
-    ...landingPages,
-    ...seoHubPages,
-    ...guidePages,
+    ...withRouteLastmod(staticPages),
+    ...withRouteLastmod(landingPages),
+    ...withRouteLastmod(seoHubPages),
+    ...withRouteLastmod(guidePages),
     ...cityUrls,
-    ...countryUrls,
+    ...withRouteLastmod(countryUrls, '/scholarships-for/[country]'),
     ...universityUrls,
     ...scholarshipUrls,
     ...compareUrls,
     ...rankedUniSubUrls,
     ...majorUrls,
     ...scholarshipEligibilityUrls,
-    ...programScholarshipUrls,
-    ...newsIndexUrl,
+    ...withRouteLastmod(programScholarshipUrls, '/programs/[slug]/scholarships'),
+    ...withRouteLastmod(newsIndexUrl),
     ...newsPostUrls,
   ];
 

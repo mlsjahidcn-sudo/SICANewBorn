@@ -107,6 +107,20 @@ describe('POST /api/upload/transcript — S144 size validation', () => {
     expect(j.error).toMatch(/too large/i);
   });
 
+  it('rejects non-string file names without calling storage', async () => {
+    const res = await POST(
+      makeRequest({ fileName: { name: 'transcript.pdf' }, fileType: 'application/pdf', size: 1024 }),
+    );
+    expect(res.status).toBe(400);
+    expect(mockCreateTranscriptUploadUrl).not.toHaveBeenCalled();
+  });
+
+  it('rejects a non-object JSON body', async () => {
+    const res = await POST(makeRequest(null));
+    expect(res.status).toBe(400);
+    expect(mockCreateTranscriptUploadUrl).not.toHaveBeenCalled();
+  });
+
   it('accepts a happy-path 1MB PDF', async () => {
     const res = await POST(
       makeRequest({

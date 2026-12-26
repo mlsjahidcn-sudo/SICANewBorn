@@ -18,15 +18,14 @@ import { getRequestAuth, buildServiceClient, getServerEnv } from '@/lib/supabase
  * the login page signs them out. They're stuck in limbo.
  *
  * This endpoint is the recovery hatch:
- *   - Auth: any logged-in user
- *   - Validates they have role='partner' in user_metadata and
- *     have NO existing partner or team_members row
- *   - Creates the partners row (status='Active' — same end state
- *     as the normal signup + admin approval flow, just skipping
- *     the pending gate since the user is already authed and clearly
- *     wants in)
- *   - Creates the team_members row (role='owner', status='active')
- *   - Returns the partner record so the UI can route to /partner
+ *   - Auth: any logged-in user; the user ID comes only from the verified JWT
+ *   - Requires NO existing partner or team_members row
+ *   - Creates the partners row (status='pending')
+ *   - Creates the team_members row (role='owner', status='pending_approval')
+ *   - Returns the pending records so the UI can show the review state
+ *
+ * Authentication never grants portal access. Just like normal registration,
+ * an administrator must approve the partner and activate its owner membership.
  *
  * Idempotency: refuses with 409 if the user already has a partner
  * or team row (use the normal login + /partner/settings flow
@@ -48,17 +47,6 @@ export async function POST(request: NextRequest) {
   const auth = await getRequestAuth(request);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
-  }
-
-  // Sanity check: the user must be a "partner" by metadata. If
-  // they're a student or admin trying to use this endpoint,
-  // refuse — they should use the right portal instead.
-  const role = (auth.user.user_metadata?.role as string | undefined) ?? '';
-  if (role !== 'partner') {
-    return NextResponse.json(
-      { error: 'This endpoint is only for partner accounts. Sign in via the right portal.' },
-      { status: 403 },
-    );
   }
 
   let body: CompleteSetupBody;
@@ -113,13 +101,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Auth user has no email' }, { status: 400 });
   }
 
-  // 2. Create the partners row. status='Active' to match the
-  // end state of the normal signup+approve flow. The user has
-  // already completed signUp (which is the more important
-  // trust signal) — the admin-approval gate only exists because
-  // the original signup form is a "cold apply" surface where
-  // strangers can hit it. Recovery means "I already started
-  // this, let me finish", so we skip the pending gate.
+  // 2. Recovery is still an application. It must pass the same admin
+  // approval gate as normal signup before the partner portal allows access.
   const { data: partner, error: pErr } = await service
     .from('partners')
     .insert({
@@ -130,8 +113,8 @@ export async function POST(request: NextRequest) {
       phone,
       country,
       notes,
-      status: 'Active',
-      commission_rate: 0,
+      status: 'pending',
+      commission_rate: null,
     })
     .select('id, email, company_name, contact_person, status, created_at, updated_at')
     .single();
@@ -142,20 +125,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3. Create the team_members row. role='owner' because this
-  // user is the first (and so far only) member of the new
-  // org — there is no one to be a "member" of. status='active'
-  // for the same reason as above.
+  // 3. The first member owns the organization, but remains unable to
+  // access the portal until an administrator activates this membership.
   const { data: teamMember, error: mErr } = await service
     .from('partner_team_members')
     .insert({
       partner_id: partner.id as string,
       user_id: auth.user.id,
       role: 'owner',
-      status: 'active',
+      status: 'pending_approval',
       invited_by: null,
-      invited_at: new Date().toISOString(),
-      joined_at: new Date().toISOString(),
+      invited_at: null,
+      joined_at: null,
     })
     .select('id, role, status')
     .single();

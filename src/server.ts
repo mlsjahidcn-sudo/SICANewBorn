@@ -189,7 +189,10 @@ const dev = resolveDevMode();
 const hostname = process.env.HOSTNAME || '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
 
-const app = next({ dev, hostname, port });
+// Keep custom-server development on the same bundler as `npm run build:app`.
+// This also avoids Turbopack's pooled `node` launcher failing on Windows hosts
+// where Node is exposed through a shell shim rather than a native executable.
+const app = next({ dev, hostname, port, webpack: dev });
 const handle = app.getRequestHandler();
 
 app.prepare().then(() => {

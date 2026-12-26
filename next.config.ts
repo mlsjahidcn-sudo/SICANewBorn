@@ -272,6 +272,13 @@ const baseConfig: NextConfig = {
         // emits a urlset, so the index is a route handler and this
         // rewrite keeps the public URL crawlers already fetch.
         { source: '/sitemap.xml', destination: '/sitemap-index' },
+        // MCP Server Card (SEP-1649). The route handler lives under
+        // /api so the file-system router never has to deal with a
+        // dot-prefixed directory; these rewrites publish the canonical
+        // well-known URLs. The second path is the newer single-file
+        // location some clients probe first — same document.
+        { source: '/.well-known/mcp/server-card.json', destination: '/api/mcp/server-card' },
+        { source: '/.well-known/mcp.json', destination: '/api/mcp/server-card' },
       ],
     };
   },

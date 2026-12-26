@@ -37,15 +37,19 @@ export async function POST(request: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ error: 'JSON body must be an object' }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const fileName = body.fileName as string;
-  const fileType = body.fileType as string;
+  const fileName = typeof body.fileName === 'string' ? body.fileName.trim() : '';
+  const fileType = typeof body.fileType === 'string' ? body.fileType.trim() : '';
 
-  if (!fileName || !fileType) {
+  if (!fileName || !fileType || fileName.length > 255 || fileType.length > 100) {
     return NextResponse.json(
       { error: 'fileName and fileType are required' },
       { status: 400 },

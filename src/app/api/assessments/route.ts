@@ -10,6 +10,27 @@ import { checkPublicRateLimit, isHoneypotFilled } from '@/lib/rate-limit';
 export const dynamic = 'force-dynamic';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
+const MAX_TRANSCRIPT_BYTES = 10 * 1024 * 1024;
+const TRANSCRIPT_PATH_RE = /^assessments\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d+-[a-z0-9]+\.(?:pdf|png|jpe?g|docx?)$/;
+
+/** Return null for an absent/empty value and undefined for malformed input. */
+function optionalString(value: unknown, maxLength: number): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (trimmed.length > maxLength) return undefined;
+  return trimmed || null;
+}
+
+function requiredString(value: unknown, maxLength: number): string | null {
+  return optionalString(value, maxLength) || null;
+}
+
+function isValidDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 /**
  * Public student-assessment intake (from /assessment form). Persists to
@@ -42,7 +63,11 @@ export async function POST(request: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ error: 'JSON body must be an object' }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
@@ -58,40 +83,68 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
   }
 
-  // Required fields
-  const firstName = (body.firstName as string)?.trim();
-  const lastName = (body.lastName as string)?.trim();
-  const email = (body.email as string)?.trim();
-  const whatsapp = (body.whatsapp as string)?.trim();
-  const country = (body.country as string)?.trim();
-  if (!firstName || !lastName || !email || !whatsapp || !country) {
+  // Keep the public API in step with the wizard. String shape and size are
+  // checked before any value reaches Postgres or an email template.
+  const firstName = requiredString(body.firstName, 100);
+  const lastName = requiredString(body.lastName, 100);
+  const email = requiredString(body.email, 254)?.toLowerCase();
+  const whatsapp = requiredString(body.whatsapp, 100);
+  const country = requiredString(body.country, 100);
+  const dateOfBirth = requiredString(body.dateOfBirth, 10);
+  const currentEducation = requiredString(body.currentEducation, 100);
+  const intendedMajor = requiredString(body.intendedMajor, 500);
+  if (!firstName || !lastName || !email || !whatsapp || !country || !dateOfBirth || !currentEducation || !intendedMajor) {
     return NextResponse.json(
-      { error: 'firstName, lastName, email, whatsapp, and country are required' },
+      { error: 'firstName, lastName, email, whatsapp, country, dateOfBirth, currentEducation, and intendedMajor are required strings' },
       { status: 400 },
     );
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: 'Invalid email' }, { status: 400 });
   }
+  if (!isValidDateOnly(dateOfBirth)) {
+    return NextResponse.json({ error: 'dateOfBirth must be a real date in YYYY-MM-DD format' }, { status: 400 });
+  }
+
+  const targetUniversities = optionalString(body.targetUniversities, 1000);
+  const notes = optionalString(body.notes, 5000);
+  const requestedSourcePage = optionalString(body.sourcePage, 500);
+  const utmSource = optionalString(body.utmSource, 255);
+  const utmMedium = optionalString(body.utmMedium, 255);
+  const utmCampaign = optionalString(body.utmCampaign, 255);
+  const gclid = optionalString(body.gclid, 255);
+  const fbclid = optionalString(body.fbclid, 255);
+  if ([targetUniversities, notes, requestedSourcePage, utmSource, utmMedium, utmCampaign, gclid, fbclid].some((value) => value === undefined)) {
+    return NextResponse.json({ error: 'Invalid optional assessment or attribution fields' }, { status: 400 });
+  }
+
+  const transcriptStoragePath = optionalString(body.transcriptStoragePath, 500);
+  if (transcriptStoragePath === undefined || (transcriptStoragePath && !TRANSCRIPT_PATH_RE.test(transcriptStoragePath))) {
+    return NextResponse.json({ error: 'Invalid transcript storage path' }, { status: 400 });
+  }
+  const rawTranscript = body.transcript;
+  if (rawTranscript !== undefined && rawTranscript !== null && (typeof rawTranscript !== 'object' || Array.isArray(rawTranscript))) {
+    return NextResponse.json({ error: 'Invalid transcript metadata' }, { status: 400 });
+  }
+  const transcript = (rawTranscript || {}) as Record<string, unknown>;
+  const transcriptName = optionalString(transcript.name, 255);
+  const transcriptType = optionalString(transcript.type, 100);
+  const transcriptSize = transcript.size;
+  if (transcriptName === undefined || transcriptType === undefined ||
+      (transcriptSize !== undefined && transcriptSize !== null &&
+       (typeof transcriptSize !== 'number' || !Number.isInteger(transcriptSize) || transcriptSize <= 0 || transcriptSize > MAX_TRANSCRIPT_BYTES))) {
+    return NextResponse.json({ error: 'Invalid transcript metadata' }, { status: 400 });
+  }
+  // A file counts as attached only when a completed upload supplied its
+  // storage path. Older clients may still send metadata after a failed upload;
+  // accept the assessment but do not create a false downloadable-file flag.
+  const hasTranscript = transcriptStoragePath !== null;
 
   const userAgent = request.headers.get('user-agent') ?? null;
   let selection: CatalogSelection | null;
   try { selection = await resolveCatalogSelection(body); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to confirm catalog selection' }, { status: error instanceof CatalogSelectionError ? error.status : 503 }); }
-  const sourcePage = selection?.sourcePath || (body.sourcePage as string) || '/assessment';
-
-  // Phase 26: marketing attribution. Mirrors /api/leads —
-  // the client (src/lib/utm.ts) captures UTM + click-id
-  // params and posts them here. Whitelisted explicitly so
-  // unknown keys can't sneak in via `...body`.
-  const utmSource = (body.utmSource as string)?.trim() || null;
-  const utmMedium = (body.utmMedium as string)?.trim() || null;
-  const utmCampaign = (body.utmCampaign as string)?.trim() || null;
-  const gclid = (body.gclid as string)?.trim() || null;
-  const fbclid = (body.fbclid as string)?.trim() || null;
-
-  const transcript = (body.transcript as { name?: string; size?: number; type?: string }) || {};
-  const transcriptStoragePath = (body.transcriptStoragePath as string) || null;
+  const sourcePage = selection?.sourcePath || requestedSourcePage || '/assessment';
 
   try {
     const insertPayload: Record<string, unknown> = {
@@ -100,15 +153,15 @@ export async function POST(request: NextRequest) {
       email,
       whatsapp,
       country,
-      date_of_birth: (body.dateOfBirth as string) || null,
-      current_education: (body.currentEducation as string) || null,
-      intended_major: (body.intendedMajor as string) || null,
-      target_universities: (body.targetUniversities as string) || null,
-      transcript_file_name: transcript.name || null,
-      transcript_file_size: transcript.size || null,
-      transcript_file_type: transcript.type || null,
-      has_transcript: Boolean(transcript.name) || Boolean(transcriptStoragePath),
-      notes: selectionNotes(selection, typeof body.notes === 'string' ? body.notes : null),
+      date_of_birth: dateOfBirth,
+      current_education: currentEducation,
+      intended_major: intendedMajor,
+      target_universities: targetUniversities,
+      transcript_file_name: hasTranscript ? transcriptName : null,
+      transcript_file_size: hasTranscript ? transcriptSize ?? null : null,
+      transcript_file_type: hasTranscript ? transcriptType : null,
+      has_transcript: hasTranscript,
+      notes: selectionNotes(selection, notes ?? null),
       source_page: sourcePage,
       user_agent: userAgent,
       // Phase 26: marketing attribution
@@ -138,11 +191,11 @@ export async function POST(request: NextRequest) {
       email,
       whatsapp,
       country,
-      currentEducation: (body.currentEducation as string) || null,
-      intendedMajor: (body.intendedMajor as string) || null,
-      targetUniversities: (body.targetUniversities as string) || null,
-      hasTranscript: Boolean(transcript.name) || Boolean(transcriptStoragePath),
-      transcriptFileName: transcript.name || null,
+      currentEducation,
+      intendedMajor,
+      targetUniversities: targetUniversities ?? null,
+      hasTranscript,
+      transcriptFileName: hasTranscript ? transcriptName : null,
       sourcePage,
       submittedAt: data.created_at,
     }).catch((err) =>
@@ -160,7 +213,7 @@ export async function POST(request: NextRequest) {
       email,
       firstName,
       country,
-      intendedMajor: (body.intendedMajor as string) || undefined,
+      intendedMajor,
       cookieLocale: cookieStore.get('sica-locale')?.value ?? null,
       acceptLanguage: headerStore.get('accept-language'),
     }).catch((err) =>

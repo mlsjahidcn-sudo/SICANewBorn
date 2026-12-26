@@ -50,6 +50,10 @@ function fireExitIntent(): void {
 }
 
 beforeEach(() => {
+  // Exercise the upcoming-session branch regardless of when the suite runs.
+  // Fake only Date so Testing Library's waitFor continues using real timers.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-20T12:00:00.000Z'));
   trackMock.mockClear();
   pathnameMock.mockReturnValue('/universities/tsinghua-university');
   stubMatchMedia(false);
@@ -59,6 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   window.sessionStorage.clear();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('webinar session configuration', () => {

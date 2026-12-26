@@ -10,3 +10,18 @@ Photos resized to 1280px and converted to WebP. Display uses an object-fit crop.
 - **shanghai**: [Pudong 20045-Shanghai-Pano (32250787253).jpg](https://commons.wikimedia.org/wiki/File:Pudong_20045-Shanghai-Pano_(32250787253).jpg) by xiquinhosilva — [CC BY 2.0](https://creativecommons.org/licenses/by/2.0). File: /cities/shanghai.webp.
 - **shenzhen**: [Skyline in Shenzhen (20250327).jpg](https://commons.wikimedia.org/wiki/File:Skyline_in_Shenzhen_(20250327).jpg) by Fumikas Sagisavas — [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en). File: /cities/shenzhen.webp.
 - **wuhan**: [Skyline of Wuhan-2.jpg](https://commons.wikimedia.org/wiki/File:Skyline_of_Wuhan-2.jpg) by Majorantarktis — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). File: /cities/wuhan.webp.
+
+## AI-assisted city visuals
+
+The following images were generated for SICA as illustrative city visuals. They are not documentary photographs and should be labeled as illustrative in the UI. Files were center-cropped/resized to 1280×720 WebP and uploaded to the public Supabase Storage bucket `university-media` under `cities/`. Local copies remain in this directory.
+
+- **changsha**: `cities/changsha.webp`
+- **chongqing**: `cities/chongqing.webp`
+- **dalian**: `cities/dalian.webp`
+- **harbin**: `cities/harbin.webp`
+- **hefei**: `cities/hefei.webp`
+- **kunming**: `cities/kunming.webp`
+- **nanning**: `cities/nanning.webp`
+- **shenyang**: `cities/shenyang.webp`
+- **tianjin**: `cities/tianjin.webp`
+- **xian**: `cities/xian.webp`

@@ -57,6 +57,22 @@ interface CacheEntry {
 let cache: CacheEntry | null = null;
 
 /**
+ * Name lists used by per-message entity matching.
+ *
+ * These were re-read from Supabase on EVERY chat message — up to 2,000
+ * program rows plus 200 scholarship rows — even when nothing in the
+ * message matched anything. They now share the context cache's 5-minute
+ * TTL and are dropped by `invalidateLiveCatalogCache()` alongside it.
+ */
+interface SlugListCache {
+  fetchedAt: number;
+  programs: { slug: string; name: string; universitySlug: string; degree: string; language: string }[];
+  scholarships: { slug: string; name: string }[];
+}
+
+let slugListCache: SlugListCache | null = null;
+
+/**
  * Drop the cached live catalog (Phase 121 ops hygiene). The 5-min TTL
  * was the only freshness mechanism, so a university/program/scholarship
  * the admin just wrote stayed invisible to the chatbot for up to 5
@@ -68,6 +84,7 @@ let cache: CacheEntry | null = null;
  */
 export function invalidateLiveCatalogCache(): void {
   cache = null;
+  slugListCache = null;
   // Every catalog admin write calls this, so it also clears the page-data
   // caches that public pages read (5-minute TTLs).
   invalidateDataFetcherCache();
@@ -429,9 +446,9 @@ export async function getLiveUniversities(): Promise<University[]> {
 
 /**
  * Get the live programs list (program slug + university slug) for
- * per-query matching. Pulls a fresh batch from Supabase (no cache)
- * because the program set is small (≤149 rows) and the per-uni
- * detail query below already filters by university_slug.
+ * per-query matching. Callers should go through `getSlugLists()`,
+ * which memoizes this for 5 minutes — calling it directly issues a
+ * full table read per chat message.
  */
 async function getAllProgramSlugs(): Promise<{ slug: string; name: string; universitySlug: string; degree: string; language: string }[]> {
   if (!isSupabaseServerConfigured()) return [];
@@ -466,6 +483,20 @@ async function getAllScholarshipSlugs(): Promise<{ slug: string; name: string }[
     slug: (r.slug as string) ?? '',
     name: (r.name as string) ?? '',
   }));
+}
+
+/** Program + scholarship name lists, memoized on the context TTL. */
+async function getSlugLists(): Promise<SlugListCache> {
+  const now = Date.now();
+  if (slugListCache && now - slugListCache.fetchedAt < CACHE_TTL_MS) {
+    return slugListCache;
+  }
+  const [programs, scholarships] = await Promise.all([
+    getAllProgramSlugs(),
+    getAllScholarshipSlugs(),
+  ]);
+  slugListCache = { fetchedAt: Date.now(), programs, scholarships };
+  return slugListCache;
 }
 
 // Phase 4: per-entity detail blocks for the user's most recent
@@ -658,15 +689,15 @@ async function fetchScholarshipDetail(slug: string): Promise<string> {
 export async function getDetailContext(userMessage: string): Promise<string> {
   if (!userMessage || userMessage.length < 4) return '';
 
-  // Pull name lists from the cache + a fresh full program list.
-  // University + scholarship name lists are already in cache;
-  // programs are not (the cache only holds 24 sample programs
-  // grouped by discipline).
-  const [universities, allPrograms, allScholarships] = await Promise.all([
+  // University names come from the context cache; the program and
+  // scholarship name lists come from their own 5-minute memo. Both
+  // used to be re-read from Supabase on every single message.
+  const [universities, slugLists] = await Promise.all([
     getLiveUniversities(),
-    getAllProgramSlugs(),
-    getAllScholarshipSlugs(),
+    getSlugLists(),
   ]);
+  const allPrograms = slugLists.programs;
+  const allScholarships = slugLists.scholarships;
 
   const matchedUnis = matchByName(userMessage, universities, MAX_DETAIL_UNIS);
   const matchedProgs = matchByName(userMessage, allPrograms, MAX_DETAIL_PROGS);

@@ -169,11 +169,14 @@ export default async function ProgramDetailPage({
  */
 async function getRelatedPrograms(program: Program): Promise<(Program & { universityName: string; universityNameCn: string })[]> {
   const [sameUni, sameDiscipline] = await Promise.all([
+    // `skipCount`: only `.programs` is read below, so the exact-count
+    // aggregate over the filtered set is pure waste on a page that
+    // renders on every visit.
     program.universitySlug
-      ? queryPrograms({ university: program.universitySlug, limit: 6 })
+      ? queryPrograms({ university: program.universitySlug, limit: 6, skipCount: true })
       : Promise.resolve({ programs: [] as Program[] }),
     program.discipline
-      ? queryPrograms({ discipline: program.discipline, degree: program.degree, limit: 8 })
+      ? queryPrograms({ discipline: program.discipline, degree: program.degree, limit: 8, skipCount: true })
       : Promise.resolve({ programs: [] as Program[] }),
   ]);
 

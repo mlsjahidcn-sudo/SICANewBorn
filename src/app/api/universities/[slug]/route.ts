@@ -16,10 +16,17 @@ import { importUniversityMediaFields } from '@/lib/university-media';
 import { isForceDelete, summarizeCascade } from '@/lib/cascade-delete';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
+  // Unauthenticated reads are public data, so let the CDN hold them for
+  // a minute instead of hitting the DB per request. Anything carrying a
+  // Bearer token (the admin edit form) stays uncached, so a save is
+  // never followed by a stale read.
+  const cacheControl = request.headers.has('authorization')
+    ? 'no-store'
+    : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 
   // Try Supabase first
   if (isSupabaseServerConfigured() && supabaseServer) {
@@ -30,16 +37,22 @@ export async function GET(
       .single();
 
     if (!error && data) {
-      return NextResponse.json({ university: mapUniversityFromDb(data) });
+      return NextResponse.json(
+        { university: mapUniversityFromDb(data) },
+        { headers: { 'Cache-Control': cacheControl } },
+      );
     }
   }
 
   // Fallback to static data
   const university = staticUniversities.find((u) => u.slug === slug);
   if (!university) {
-    return NextResponse.json({ error: 'University not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: 'University not found' },
+      { status: 404, headers: { 'Cache-Control': cacheControl } },
+    );
   }
-  return NextResponse.json({ university });
+  return NextResponse.json({ university }, { headers: { 'Cache-Control': cacheControl } });
 }
 
 export async function PUT(

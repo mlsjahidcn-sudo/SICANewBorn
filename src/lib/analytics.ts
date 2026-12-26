@@ -349,27 +349,6 @@ export interface AnalyticsEventMap {
     universitySlug?: string | null;
   };
   // -----------------------------------------------------------------
-  // CscaPrepBanner events (site-wide top promo bar → cscaprep.academy)
-  //
-  // `csca_banner_click` is the CTA link out; `csca_banner_dismiss`
-  // fires when the visitor closes the bar with the X. Comparing the
-  // two against impressions gives the banner's effective CTR.
-  // -----------------------------------------------------------------
-  /** User clicked the banner's cscaprep.academy CTA. */
-  csca_banner_click: {
-    /** Which surface fired the click (top_banner today). */
-    location: string;
-    /** Page locale. */
-    locale: 'en' | 'zh';
-  };
-  /** User dismissed the banner with the X (hidden for the session). */
-  csca_banner_dismiss: {
-    /** Which surface was dismissed (top_banner today). */
-    location: string;
-    /** Page locale. */
-    locale: 'en' | 'zh';
-  };
-  // -----------------------------------------------------------------
   // WhatsApp group join popup (home + universities only).
   // -----------------------------------------------------------------
   /** User clicked the WhatsApp group join CTA in the popup. */

@@ -18,5 +18,12 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const facets = await getProgramFacets();
-  return NextResponse.json(facets);
+  return NextResponse.json(facets, {
+    headers: {
+      // The in-process snapshot is 10 min; let the CDN hold it for 5
+      // and serve stale for another 10 while it revalidates, so a
+      // burst of visitors does not each reach origin.
+      'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
+    },
+  });
 }

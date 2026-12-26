@@ -20,6 +20,11 @@ export function getOrganizationSchema() {
       address: { '@type': 'PostalAddress', addressCountry: 'GB' },
     },
     url: SITE_URL,
+    // Top-level telephone, not only inside contactPoint: agents and
+    // validators that read the business node directly need it there to
+    // answer "how do I call them" without guessing.
+    telephone: '+86-173-2576-4171',
+    email: 'info@studyinchina.academy',
     logo: {
       '@type': 'ImageObject',
       url: `${SITE_URL}/logo.png`,
@@ -41,11 +46,13 @@ export function getOrganizationSchema() {
       addressCountry: 'CN',
     },
     sameAs: [
-      // Intentionally empty. The footer used to link bare
-      // https://www.instagram.com/ etc.; those were removed in Phase
-      // 145 because a homepage-only social link is a low-trust
-      // sameAs. Only real profile URLs belong here — and the footer
-      // currently has none (WhatsApp only).
+      // Only real, verifiable profile URLs belong here. The footer used
+      // to link bare https://www.instagram.com/ etc.; those were
+      // removed in Phase 145 because a homepage-only social link is a
+      // low-trust sameAs. SICA's live public profile is its WhatsApp
+      // Business account — the same number published on the contact
+      // page and in src/lib/contact.ts.
+      'https://wa.me/8617325764171',
     ],
     knowsAbout: [
       'Chinese universities',

@@ -78,6 +78,16 @@ export interface ProgramQueryParams {
   tuitionMax?: number | null;
   durationMin?: number | null;
   durationMax?: number | null;
+  /**
+   * Skip the `count: 'exact'` aggregate.
+   *
+   * For callers that only read `.programs` and never paginate — the
+   * related-programs strip on a program detail page — the exact count
+   * is a full extra pass over the filtered set to produce a number
+   * nobody looks at. With `skipCount` the `total` / `totalPages`
+   * fields are `0` and MUST NOT be used for pagination.
+   */
+  skipCount?: boolean;
 }
 
 export interface ProgramQueryResult {
@@ -320,14 +330,26 @@ export async function queryPrograms(params: ProgramQueryParams): Promise<Program
     params.durationMax ?? null,
     params.page ?? 1,
     params.limit ?? DEFAULT_PROGRAM_PAGE_SIZE,
+    params.skipCount ?? false,
   ]);
   const cached = queryCache.get(cacheKey);
   if (cached && Date.now() - cached.at < QUERY_CACHE_TTL_MS) {
+    // Re-insert so a hot key moves to the end and is not the next eviction.
+    queryCache.delete(cacheKey);
+    queryCache.set(cacheKey, cached);
     return cached.value;
   }
 
   const result = await runQueryPrograms(params);
-  if (queryCache.size >= QUERY_CACHE_MAX) queryCache.clear();
+  // Evict ONE least-recently-used entry, not the whole cache. The old
+  // `clear()` meant that once 200 filter combinations existed — which
+  // ordinary crawl traffic reaches, since every program detail page
+  // contributes a university key and a discipline×degree key — each new
+  // combination threw away every warm entry and forced a full re-query.
+  if (!queryCache.has(cacheKey) && queryCache.size >= QUERY_CACHE_MAX) {
+    const oldestKey = queryCache.keys().next().value;
+    if (oldestKey !== undefined) queryCache.delete(oldestKey);
+  }
   queryCache.set(cacheKey, { at: Date.now(), value: result });
   return result;
 }
@@ -345,6 +367,7 @@ async function runQueryPrograms(params: ProgramQueryParams): Promise<ProgramQuer
   const onlyArchived = params.onlyArchived ?? false;
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.min(500, Math.max(1, params.limit ?? DEFAULT_PROGRAM_PAGE_SIZE));
+  const skipCount = params.skipCount ?? false;
 
   const term = params.search ? sanitizeOrTerm(params.search) : '';
 
@@ -358,7 +381,9 @@ async function runQueryPrograms(params: ProgramQueryParams): Promise<ProgramQuer
     params.durationMax != null;
 
   if (isSupabaseServerConfigured() && supabaseServer) {
-    let query = supabaseServer.from('programs').select(PROGRAM_LIST_COLUMNS, { count: 'exact' });
+    let query = supabaseServer
+      .from('programs')
+      .select(PROGRAM_LIST_COLUMNS, skipCount ? undefined : { count: 'exact' });
     const hasStatus = await hasProgramsStatusColumns();
 
     if (degree) {

@@ -31,12 +31,16 @@ function stripComments(code: string): string {
 
 describe('F1 — robots.txt sitemap line must be a single slash', () => {
   it('builds the sitemap URL from the normalized SITE_URL', () => {
-    const robots = readFileSync(join(SRC, 'app/robots.ts'), 'utf-8');
+    // robots.txt is served by a route handler (app/robots.txt/route.ts)
+    // because MetadataRoute.Robots cannot emit the Content-Signal line.
+    const robots = readFileSync(join(SRC, 'app/robots.txt/route.ts'), 'utf-8');
     const code = stripComments(robots);
     // The raw env var bypasses SITE_URL's `.replace(/\/+$/, '')` and
     // produced "https://studyinchina.academy//sitemap.xml" in production.
-    expect(code).not.toMatch(/sitemap:[^;]*process\.env\.NEXT_PUBLIC_SITE_URL/);
-    expect(code).toMatch(/sitemap:\s*`\$\{SITE_URL\}\/sitemap\.xml`/);
+    expect(code).not.toMatch(/Sitemap:[^;]*process\.env\.NEXT_PUBLIC_SITE_URL/);
+    expect(code).toMatch(/[Ss]itemap:\s*\$\{SITE_URL\}\/sitemap\.xml/);
+    // The AI-usage declaration must stay in the file.
+    expect(code).toMatch(/Content-Signal:\s*search=yes,\s*ai-train=no/);
   });
 
   it('never joins a URL that could end in a double slash', () => {

@@ -6,6 +6,33 @@ PORT=5000
 COZE_WORKSPACE_PATH="${COZE_WORKSPACE_PATH:-$(pwd)}"
 DEPLOY_RUN_PORT="${DEPLOY_RUN_PORT:-${PORT}}"
 
+# Kimi Work and other preview runners pass framework-style CLI flags.
+# Translate them to the environment contract used by src/server.ts.
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --port)
+      DEPLOY_RUN_PORT="$2"
+      shift 2
+      ;;
+    --port=*)
+      DEPLOY_RUN_PORT="${1#*=}"
+      shift
+      ;;
+    --host|--hostname)
+      HOSTNAME="$2"
+      shift 2
+      ;;
+    --host=*|--hostname=*)
+      HOSTNAME="${1#*=}"
+      shift
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+export HOSTNAME
+
 
 cd "${COZE_WORKSPACE_PATH}"
 
@@ -48,4 +75,4 @@ echo "Clearing port ${DEPLOY_RUN_PORT} before start."
 kill_port_if_listening
 echo "Starting HTTP service on port ${DEPLOY_RUN_PORT} for dev..."
 
-PORT=${DEPLOY_RUN_PORT} npx tsx watch src/server.ts
+PORT=${DEPLOY_RUN_PORT} node node_modules/tsx/dist/cli.mjs watch src/server.ts

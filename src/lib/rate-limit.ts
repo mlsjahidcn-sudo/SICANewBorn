@@ -22,9 +22,35 @@
 interface Bucket {
   /** Timestamps of recent hits within the window, oldest first. */
   hits: number[];
+  /** The window this bucket was created with, so the sweeper knows when it is idle. */
+  windowMs: number;
+  /** Newest hit (or creation) timestamp — drives idle eviction. */
+  lastSeen: number;
 }
 
 const buckets = new Map<string, Bucket>();
+
+/**
+ * Buckets used to be created on first hit and never deleted, so every
+ * distinct `action:key` pair — one per client IP per action — lived for
+ * the lifetime of the process. On a long-running single-process server
+ * that is unbounded growth under rotating-IP traffic.
+ *
+ * The sweeper drops any bucket that has been idle for longer than its
+ * own window (it can no longer block anything, so deleting it cannot
+ * change a verdict), at most once a minute and whenever the map grows
+ * past `MAX_BUCKETS`.
+ */
+const MAX_BUCKETS = 10_000;
+const SWEEP_INTERVAL_MS = 60_000;
+let lastSweepAt = 0;
+
+function sweepIdleBuckets(now: number): void {
+  for (const [key, bucket] of buckets) {
+    if (now - bucket.lastSeen > bucket.windowMs) buckets.delete(key);
+  }
+  lastSweepAt = now;
+}
 
 interface RateLimitOptions {
   /** Action key — combine with the caller id to form the bucket key. */
@@ -57,8 +83,13 @@ export function checkRateLimit({
 
   let bucket = buckets.get(bucketKey);
   if (!bucket) {
-    bucket = { hits: [] };
+    bucket = { hits: [], windowMs, lastSeen: now };
     buckets.set(bucketKey, bucket);
+  }
+  bucket.lastSeen = now;
+
+  if (now - lastSweepAt > SWEEP_INTERVAL_MS || buckets.size > MAX_BUCKETS) {
+    sweepIdleBuckets(now);
   }
 
   // Drop hits that fell out of the window.

@@ -117,14 +117,8 @@ export function AssessmentForm({ selection = null, selectionError = false }: { s
     intendedMajor: '—',
   });
 
-  // Refs for per-step validation AND for the final submit. The
-  // wizard renders each step conditionally (`currentStep === N`),
-  // so previous-step fields are unmounted from the DOM by the
-  // time the user reaches the submit step — `new FormData(form)`
-  // would capture an empty form. Instead we read values from refs
-  // directly at submit time. This also lets step 1's
-  // `targetUniversities` ref participate in the payload even though
-  // it doesn't have a focused validation hook today.
+  // Refs support per-step validation. Values are mirrored into formValues
+  // because completed steps are unmounted before final submission.
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -136,6 +130,9 @@ export function AssessmentForm({ selection = null, selectionError = false }: { s
   const targetUniversitiesRef = useRef<HTMLInputElement>(null);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // State disables the button after render; this ref also closes the small
+  // same-tick window in which two submit events could otherwise both post.
+  const submissionLockRef = useRef(false);
 
   // Phase 83: the wizard renders each step conditionally. When
   // the user reaches step 3, the inputs from steps 0-2 are
@@ -206,7 +203,7 @@ export function AssessmentForm({ selection = null, selectionError = false }: { s
       form.removeEventListener('input', handler);
       form.removeEventListener('change', handler);
     };
-  }, [updateFormValue, formValues]);
+  }, [updateFormValue]);
 
   // Per-step validation. Returns null if step is valid; otherwise
   // returns the name of the first invalid field (which we focus).
@@ -247,10 +244,19 @@ export function AssessmentForm({ selection = null, selectionError = false }: { s
   };
 
   const handleNext = () => {
+    if (currentStep === 2 && uploadStatus === 'uploading') {
+      setStatus('error');
+      setErrorMsg(t('assessment.error.uploadInProgress'));
+      return;
+    }
     const invalid = validateStep(currentStep);
     if (invalid) {
       focusField(invalid);
       return;
+    }
+    if (status === 'error') {
+      setStatus('idle');
+      setErrorMsg('');
     }
     // Phase 29: fire step_complete on every successful
     // forward-advance. The step number is the one the user
@@ -273,22 +279,28 @@ export function AssessmentForm({ selection = null, selectionError = false }: { s
     if (!file) {
       setSelectedFile(null);
       setUploadStatus('idle');
+      setUploadProgress('');
       setStoragePath(null);
       return;
     }
 
     if (file.size > MAX_FILE_SIZE) {
+      setSelectedFile(null);
+      setStoragePath(null);
       setErrorMsg(t('assessment.error.fileTooLarge'));
       setUploadStatus('failed');
       return;
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
+      setSelectedFile(null);
+      setStoragePath(null);
       setErrorMsg(t('assessment.error.invalidFileType'));
       setUploadStatus('failed');
       return;
     }
 
     setSelectedFile(file);
+    setStoragePath(null);
     setErrorMsg('');
     setUploadStatus('uploading');
     setUploadProgress(t('assessment.transcript.preparing'));
@@ -330,16 +342,29 @@ export function AssessmentForm({ selection = null, selectionError = false }: { s
       setUploadStatus('done');
       setUploadProgress(t('assessment.transcript.uploaded', { fileName: file.name }));
     } catch (err) {
+      setStoragePath(null);
       setUploadStatus('failed');
       setErrorMsg(err instanceof Error ? err.message : t('assessment.error.uploadFailed'));
     }
   };
 
-const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (selectionError) { setErrorMsg(t('detail.selectionError')); return; }
+    if (submissionLockRef.current) return;
+    if (selectionError) {
+      setStatus('error');
+      setErrorMsg(t('detail.selectionError'));
+      return;
+    }
+    if (uploadStatus === 'uploading') {
+      setStatus('error');
+      setErrorMsg(t('assessment.error.uploadInProgress'));
+      return;
+    }
+    submissionLockRef.current = true;
     setStatus('submitting');
     setErrorMsg('');
+    const hasUploadedTranscript = uploadStatus === 'done' && storagePath !== null;
 
     // Phase 83 fix: read values from React state (formValues),
     // not from the DOM. The wizard renders each step
@@ -382,14 +407,15 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...payload,
-          transcript: selectedFile
+          transcript: hasUploadedTranscript && selectedFile
             ? { name: selectedFile.name, size: selectedFile.size, type: selectedFile.type }
             : null,
-          transcriptStoragePath: storagePath,
+          transcriptStoragePath: hasUploadedTranscript ? storagePath : null,
         }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        if (res.status === 429) throw new Error(t('assessment.error.rateLimit'));
         throw new Error((body as { error?: string }).error || `Submission failed (${res.status})`);
       }
       const accepted = await res.json() as { selection?: CatalogSelection | null };
@@ -405,7 +431,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
       // signed-URL upload).
       track('assessment_submit', {
         locale,
-        has_transcript: storagePath != null,
+        has_transcript: hasUploadedTranscript,
         interest: interestParam || undefined,
       });
       // Reset React form state too (formValues). The DOM reset is
@@ -441,6 +467,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         router.push(thankYouUrl);
       }, 250);
     } catch (err) {
+      submissionLockRef.current = false;
       setErrorMsg(err instanceof Error ? err.message : t('assessment.error.submitFailed'));
       setStatus('error');
     }
@@ -449,7 +476,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
   // ── Success state ─────────────────────────────────────────────
   if (status === 'success') {
     return (
-      <div className="bg-white border border-gray-200 p-6 sm:p-8 text-center">
+      <div className="bg-white border border-gray-200 p-6 sm:p-8 text-center" role="status" aria-live="polite">
         <div className="h-16 w-16 bg-[#9B1B30]/10 flex items-center justify-center mx-auto mb-4">
           <CheckCircle className="h-8 w-8 text-[#9B1B30]" />
         </div>
@@ -460,6 +487,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         <p className="text-[#4B5563] mb-6">{successMessages.body2}</p>
         <button
           onClick={() => {
+            submissionLockRef.current = false;
             setStatus('idle');
             setCurrentStep(0);
           }}
@@ -551,7 +579,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
           />
         </div>
         {status === 'error' && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm flex items-start gap-2">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm flex items-start gap-2" role="alert">
             <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -736,7 +764,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
                 </>
               )}
               {uploadStatus === 'uploading' && (
-                <div>
+                <div role="status" aria-live="polite">
                   <Spinner size="lg" className="text-[#9B1B30] mx-auto mb-2" />
                   <p className="text-sm text-gray-600">{uploadProgress}</p>
                 </div>
@@ -753,6 +781,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
                     onClick={() => {
                       setSelectedFile(null);
                       setUploadStatus('idle');
+                      setUploadProgress('');
                       setStoragePath(null);
                     }}
                     className="text-xs text-red-600 hover:underline flex items-center gap-1 mx-auto"
@@ -768,7 +797,10 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
                   <button
                     type="button"
                     onClick={() => {
+                      setSelectedFile(null);
                       setUploadStatus('idle');
+                      setUploadProgress('');
+                      setStoragePath(null);
                       setErrorMsg('');
                     }}
                     className="text-sm text-[#9B1B30] underline"
@@ -823,7 +855,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
                 <SummaryRow label={t('assessment.summary.country')} value={summary.country} />
                 <SummaryRow label={t('assessment.summary.education')} value={summary.currentEducation} />
                 <SummaryRow label={t('assessment.summary.intendedMajor')} value={summary.intendedMajor} />
-                {selectedFile && (
+                {selectedFile && uploadStatus === 'done' && storagePath && (
                   <div className="flex justify-between gap-2">
                     <dt className="text-gray-500">{t('assessment.summary.transcript')}</dt>
                     <dd className="font-medium text-[#1B2A4A] text-right">
@@ -854,13 +886,17 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
               onClick={handleNext}
               className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#9B1B30] text-white font-semibold text-sm uppercase tracking-wider hover:bg-[#7A1526] transition-colors"
             >
-              {currentStep === 0 ? t('assessment.continueToEducation') : t('assessment.continueToDocuments')}
+              {currentStep === 0
+                ? t('assessment.continueToEducation')
+                : currentStep === 1
+                  ? t('assessment.continueToDocuments')
+                  : t('assessment.continueToReview')}
               <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
             <button
               type="submit"
-              disabled={status === 'submitting' || selectionError}
+              disabled={status === 'submitting' || selectionError || uploadStatus === 'uploading'}
               className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#9B1B30] text-white font-semibold text-sm uppercase tracking-wider hover:bg-[#7A1526] transition-colors disabled:opacity-50"
             >
               {status === 'submitting' ? (

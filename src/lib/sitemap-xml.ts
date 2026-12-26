@@ -29,9 +29,19 @@ export function renderUrlSet(entries: MetadataRoute.Sitemap): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>\n`;
 }
 
-export function renderSitemapIndex(locs: string[]): string {
-  const body = locs
-    .map((loc) => `<sitemap><loc>${escapeXml(loc)}</loc></sitemap>`)
+export interface SitemapIndexEntry {
+  loc: string;
+  lastmod?: Date | string | null;
+}
+
+export function renderSitemapIndex(entries: Array<string | SitemapIndexEntry>): string {
+  const body = entries
+    .map((entry) => {
+      const loc = typeof entry === 'string' ? entry : entry.loc;
+      const rawLastmod = typeof entry === 'string' ? null : entry.lastmod;
+      const lastmod = rawLastmod ? lastmodValue(rawLastmod) : null;
+      return `<sitemap><loc>${escapeXml(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</sitemap>`;
+    })
     .join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>\n`;
 }

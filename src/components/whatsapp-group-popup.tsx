@@ -27,7 +27,7 @@ import {
  * src/lib/contact.ts (single source of truth). UTMs are appended so SICA's own
  * analytics can attribute the click source.
  *
- * Lives in ClientLayout alongside the existing CSCA prep banner.
+ * Lives in ClientLayout.
  * Path filter happens inside the component (usePathname) so the
  * portal-side isAdmin/isPartner/isStudent guard in ClientLayout
  * keeps the popup out of the auth portals automatically; this

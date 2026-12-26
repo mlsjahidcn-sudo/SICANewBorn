@@ -34,6 +34,7 @@ export default function PartnerLoginPage() {
     notes: '',
   });
   const [setupBusy, setSetupBusy] = useState(false);
+  const [setupComplete, setSetupComplete] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
 
   // If already signed in, check whether they're a partner.
@@ -171,8 +172,12 @@ export default function PartnerLoginPage() {
         }),
       });
       if (res.ok) {
-        // Setup complete — route to the partner dashboard.
-        router.push('/partner');
+        // Recovery creates a pending application, not portal access. End the
+        // authenticated session and show the same approval expectation as
+        // normal registration.
+        await supabase.auth.signOut();
+        setNeedsSetup(false);
+        setSetupComplete(true);
         return;
       }
       const body = await res.json().catch(() => ({}));
@@ -225,6 +230,21 @@ export default function PartnerLoginPage() {
               setError('');
               if (isResetFlow) router.replace('/partner/login');
             }} />
+          ) : setupComplete ? (
+            <div className="space-y-5 text-center">
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-5 text-sm">
+                <CheckCircle size={28} className="mx-auto mb-3" />
+                <p className="font-medium text-base">{t('partnerLogin.setupCompleteTitle')}</p>
+                <p className="mt-2 leading-relaxed">{t('partnerLogin.setupCompleteBody')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSetupComplete(false)}
+                className="w-full bg-[#9B1B30] text-white py-2.5 font-medium hover:bg-[#7a1525] transition-colors"
+              >
+                {t('partnerLogin.setupCompleteBack')}
+              </button>
+            </div>
           ) : needsSetup ? (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm flex items-start gap-2">

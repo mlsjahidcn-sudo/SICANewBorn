@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { corsPreflightHeaders } from '@/lib/v1-cors';
+import { acceptsMarkdown } from '@/lib/agent-markdown';
 
 /**
  * Middleware for cookie-based i18n, private HTML caching and CORS preflight.
@@ -60,6 +61,38 @@ export function middleware(request: NextRequest) {
     return new NextResponse(null, { status: 403 });
   }
 
+  // Agent content negotiation: a client that explicitly asks for
+  // text/markdown gets the converted page instead of HTML. Only an
+  // explicit markdown media type qualifies (see acceptsMarkdown), so
+  // browsers and generic crawlers are untouched.
+  //
+  // The rewrite targets /api/agent/markdown, which fetches the HTML of
+  // the requested path from this same origin. The internal header stops
+  // the handler's own fetch from being negotiated a second time.
+  const wantsMarkdown =
+    request.method === 'GET' &&
+    !isApi &&
+    !isNext &&
+    !isV1 &&
+    !isAuth &&
+    !request.headers.has('x-sica-agent-markdown-source') &&
+    acceptsMarkdown(request.headers.get('accept'));
+
+  if (wantsMarkdown) {
+    const target = request.nextUrl.clone();
+    target.pathname = '/api/agent/markdown';
+    target.search = '';
+    target.searchParams.set('path', `${pathname}${request.nextUrl.search}`);
+    const markdownHeaders = new Headers(request.headers);
+    markdownHeaders.set('x-sica-agent-markdown-source', '1');
+    // A rewritten request keeps its original URL inside the route
+    // handler, so the target path travels as a header, not a query param.
+    markdownHeaders.set('x-sica-agent-path', `${pathname}${request.nextUrl.search}`);
+    const markdownResponse = NextResponse.rewrite(target, { request: { headers: markdownHeaders } });
+    markdownResponse.headers.set('Vary', 'Accept');
+    return markdownResponse;
+  }
+
   // The requested language must reach this render, not only the next request.
   const requestHeaders = new Headers(request.headers);
   if (lang === 'en' || lang === 'zh') {
@@ -99,6 +132,8 @@ export function middleware(request: NextRequest) {
       'Cache-Control',
       'private, no-store, max-age=0',
     );
+    // The body varies by Accept now that markdown is negotiable.
+    response.headers.set('Vary', 'Accept');
   }
 
   return response;

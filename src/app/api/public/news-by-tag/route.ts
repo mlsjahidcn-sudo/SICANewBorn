@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServer, isSupabaseServerConfigured } from '@/lib/supabase-server';
+import { createTtlMemo } from '@/lib/ttl-memo';
 
 /**
  * GET /api/public/news-by-tag
@@ -32,34 +33,86 @@ import { getSupabaseServer, isSupabaseServerConfigured } from '@/lib/supabase-se
  * (university / program / scholarship) to render related news.
  * The RLS policy on news_posts already filters to status='published'
  * for the anon key, so we go through the regular Supabase client.
+ *
+ * Cost note (W2): the footer strip mounts on EVERY public page and
+ * calls this with no terms. It used to read the 200 newest posts
+ * INCLUDING full `content_en` bodies and slice 3 teasers in Node —
+ * 200 article bodies transferred per page view, sitewide. The
+ * no-terms path now selects teaser columns only and asks the database
+ * for exactly `limit` rows, results are memoized for a minute, and
+ * the response is CDN-cacheable.
  */
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
-  if (!isSupabaseServerConfigured()) {
-    return NextResponse.json({ posts: [] });
-  }
+const NEWS_CACHE_TTL_MS = 60_000;
+
+/** Teaser/footer path — deliberately WITHOUT `content_en`. */
+const TEASER_COLUMNS =
+  'id, slug, title_en, title_zh, excerpt_en, excerpt_zh, cover_image, category, tags, published_at, read_time_minutes';
+
+/** Term-matching path — needs the body it searches. */
+const MATCH_COLUMNS = `${TEASER_COLUMNS}, content_en`;
+
+type NewsPost = Record<string, unknown> & { matchedBy: string | null };
+
+/**
+ * Process-local memo. The footer URL is identical on every page, so
+ * without this a single visitor browsing 10 pages issued 10 identical
+ * queries. Admin news writes are not wired to an invalidation here —
+ * a 60s TTL is the freshness contract.
+ */
+const newsMemo = createTtlMemo<NewsPost[]>(NEWS_CACHE_TTL_MS, {
+  max: 200,
+  // An empty result is far more often a transient Supabase error than
+  // "there are genuinely no posts" — don't pin that in the cache for
+  // a minute and serve an empty news strip to every visitor.
+  keep: (posts) => posts.length > 0,
+});
+
+async function loadPosts({
+  terms,
+  category,
+  limit,
+  exclude,
+}: {
+  terms: string[];
+  category: string | null;
+  limit: number;
+  exclude: string;
+}): Promise<NewsPost[]> {
   const supabase = getSupabaseServer();
-  if (!supabase) {
-    return NextResponse.json({ posts: [] });
+  if (!supabase) return [];
+
+  // ── Teaser path: latest published posts, no matching needed ──────────
+  if (terms.length === 0 && !category) {
+    let query = supabase
+      .from('news_posts')
+      .select(TEASER_COLUMNS)
+      .eq('status', 'published')
+      .order('published_at', { ascending: false })
+      .limit(limit);
+
+    if (exclude) query = query.neq('id', exclude);
+
+    const { data, error } = await query;
+    if (error) {
+      console.error('[public/news-by-tag] supabase error:', error);
+      return [];
+    }
+    return (data || []).map((p) => ({
+      ...(p as Record<string, unknown>),
+      matchedBy: null,
+    })) as NewsPost[];
   }
 
-  const { searchParams } = new URL(request.url);
-  const termsParam = (searchParams.get('terms') || '').trim();
-  const category = searchParams.get('category');
-  const limit = Math.min(10, Math.max(1, parseInt(searchParams.get('limit') || '5', 10)));
-  const exclude = searchParams.get('exclude') || '';
-
-  // Pull a generous slice of recent published posts. We over-fetch
-  // because the matching happens JS-side (the search spans title,
-  // excerpt, content, AND tags, which PostgREST can't easily do
-  // across multiple columns in a single call). 200 is well within
-  // Supabase's default range limit.
+  // ── Term path ────────────────────────────────────────────────────────
+  // The matcher spans title, excerpt, body AND tags, which PostgREST
+  // can't do across columns in a single call, so the window is still
+  // read and scored in Node. The 200-row window is unchanged on
+  // purpose: narrowing it would silently drop matches.
   let query = supabase
     .from('news_posts')
-    .select(
-      'id, slug, title_en, title_zh, excerpt_en, excerpt_zh, content_en, cover_image, category, tags, published_at, read_time_minutes',
-    )
+    .select(MATCH_COLUMNS)
     .eq('status', 'published')
     .order('published_at', { ascending: false })
     .limit(200);
@@ -70,29 +123,8 @@ export async function GET(request: NextRequest) {
   const { data, error } = await query;
   if (error) {
     console.error('[public/news-by-tag] supabase error:', error);
-    return NextResponse.json({ posts: [] });
+    return [];
   }
-
-  const terms = termsParam
-    .split(',')
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-
-  // If no terms and no category, return the most recent published
-  // posts (used as a "latest news" sidebar / fallback).
-  if (terms.length === 0 && !category) {
-    return NextResponse.json({
-      posts: (data || []).slice(0, limit).map((p) => ({ ...p, matchedBy: null })),
-    });
-  }
-
-  // Pull all rows (no category hard-filter) so the term-matcher
-  // can find posts that mention the entity in title/excerpt/body
-  // regardless of the post's category. Category is a soft boost
-  // (added to the score, not a hard filter) so a university page
-  // surfaces its own category first but still shows related
-  // scholarship / partnership posts that name the university.
-  void category; // currently unused as hard filter — kept for back-compat with API callers
 
   // Score each post by how many terms hit; also record the first
   // matching term in `matchedBy` so the UI can label "matched:
@@ -119,7 +151,7 @@ export async function GET(request: NextRequest) {
     return { post: p, score, matchedBy: firstMatchTerm };
   });
 
-  const filtered = scored
+  return scored
     .filter((s) => s.score > 0)
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
@@ -128,7 +160,40 @@ export async function GET(request: NextRequest) {
       return bT - aT;
     })
     .slice(0, limit)
-    .map((s) => ({ ...s.post, matchedBy: s.matchedBy }));
+    .map((s) => ({ ...s.post, matchedBy: s.matchedBy })) as NewsPost[];
+}
 
-  return NextResponse.json({ posts: filtered });
+export async function GET(request: NextRequest) {
+  if (!isSupabaseServerConfigured()) {
+    return NextResponse.json({ posts: [] });
+  }
+  const supabase = getSupabaseServer();
+  if (!supabase) {
+    return NextResponse.json({ posts: [] });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const termsParam = (searchParams.get('terms') || '').trim();
+  const category = searchParams.get('category');
+  const limit = Math.min(10, Math.max(1, parseInt(searchParams.get('limit') || '5', 10)));
+  const exclude = searchParams.get('exclude') || '';
+
+  const terms = termsParam
+    .split(',')
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+
+  const key = `${terms.join(',')}|${category ?? ''}|${limit}|${exclude}`;
+  const posts = await newsMemo.get(key, () =>
+    loadPosts({ terms, category, limit, exclude }),
+  );
+
+  return NextResponse.json(
+    { posts },
+    {
+      headers: {
+        'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+      },
+    },
+  );
 }

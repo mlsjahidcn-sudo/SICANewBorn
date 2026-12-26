@@ -29,6 +29,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import {
+  isSlotWithinLeadWindow,
+  listBookableDates,
+  listCandidateSlotsForDate,
+} from '@/lib/counselling-slots';
 
 const mockCheckPublicRateLimit = vi.fn();
 const mockIsHoneypotFilled = vi.fn();
@@ -143,6 +148,20 @@ function makeRequest(body: unknown): NextRequest {
 }
 
 const VALID_TOKEN = 't'.repeat(43);
+
+/** Pick a real bookable grid slot so the counter tests stay valid over time. */
+function nextCounterSlot(): string {
+  const now = new Date();
+  for (const date of listBookableDates(now)) {
+    const slot = listCandidateSlotsForDate(date).find((candidate) =>
+      isSlotWithinLeadWindow(now, candidate),
+    );
+    if (slot) return slot.toISOString();
+  }
+  throw new Error('No future counter slot available in the booking horizon');
+}
+
+const COUNTER_SLOT_START = nextCounterSlot();
 const BASE_ROW = {
   id: 'row-1',
   status: 'Proposed',
@@ -302,7 +321,7 @@ describe('Phase 151 #2 — accept pre-checks occupancy', () => {
 describe('Phase 151 #1 — counter checks unexpired proposals too', () => {
   it('returns 409 when the counter-picked slot is now held by a Proposed row', async () => {
     mockFetchOccupiedSlotInstants.mockResolvedValue(
-      new Set([Date.parse('2026-12-03T09:00:00.000Z')]),
+      new Set([Date.parse(COUNTER_SLOT_START)]),
     );
     mockBuildServiceClient.mockReturnValue(
       buildChain({
@@ -314,7 +333,7 @@ describe('Phase 151 #1 — counter checks unexpired proposals too', () => {
       makeRequest({
         token: VALID_TOKEN,
         action: 'counter',
-        newSlotStartIso: '2026-12-03T09:00:00.000Z',
+        newSlotStartIso: COUNTER_SLOT_START,
       }),
     );
     expect(res.status).toBe(409);
@@ -330,7 +349,7 @@ describe('Phase 151 #1 — counter checks unexpired proposals too', () => {
         Promise.resolve({
           data: {
             ...BASE_ROW,
-            proposed_slot_start: '2026-12-03T09:00:00.000Z',
+            proposed_slot_start: COUNTER_SLOT_START,
             proposal_token: 'new-token'.padEnd(43, 'x'),
           },
           error: null,
@@ -343,7 +362,7 @@ describe('Phase 151 #1 — counter checks unexpired proposals too', () => {
       makeRequest({
         token: VALID_TOKEN,
         action: 'counter',
-        newSlotStartIso: '2026-12-03T09:00:00.000Z',
+        newSlotStartIso: COUNTER_SLOT_START,
       }),
     );
     expect(res.status).toBe(200);
@@ -406,7 +425,7 @@ describe('Phase 151 #18 — counter admin-email recipient', () => {
         Promise.resolve({
           data: {
             ...BASE_ROW,
-            proposed_slot_start: '2026-12-03T09:00:00.000Z',
+            proposed_slot_start: COUNTER_SLOT_START,
             proposal_token: 'new-token'.padEnd(43, 'x'),
           },
           error: null,
@@ -431,7 +450,7 @@ describe('Phase 151 #18 — counter admin-email recipient', () => {
       makeRequest({
         token: VALID_TOKEN,
         action: 'counter',
-        newSlotStartIso: '2026-12-03T09:00:00.000Z',
+        newSlotStartIso: COUNTER_SLOT_START,
       }),
     );
     expect(res.status).toBe(200);

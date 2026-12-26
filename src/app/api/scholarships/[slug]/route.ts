@@ -11,10 +11,15 @@ import { mapScholarshipFromDb, mapScholarshipToDb } from '@/lib/catalog-mappers'
 import { invalidateLiveCatalogCache } from '@/lib/ai/live-data-context';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
+  // See /api/universities/[slug]: public reads are CDN-cacheable,
+  // authenticated (admin form) reads stay uncached.
+  const cacheControl = request.headers.has('authorization')
+    ? 'no-store'
+    : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 
   if (isSupabaseServerConfigured() && supabaseServer) {
     const { data, error } = await supabaseServer
@@ -24,15 +29,21 @@ export async function GET(
       .single();
 
     if (!error && data) {
-      return NextResponse.json({ scholarship: mapScholarshipFromDb(data) });
+      return NextResponse.json(
+        { scholarship: mapScholarshipFromDb(data) },
+        { headers: { 'Cache-Control': cacheControl } },
+      );
     }
   }
 
   const scholarship = staticScholarships.find((s) => s.slug === slug);
   if (!scholarship) {
-    return NextResponse.json({ error: 'Scholarship not found' }, { status: 404 });
+    return NextResponse.json(
+      { error: 'Scholarship not found' },
+      { status: 404, headers: { 'Cache-Control': cacheControl } },
+    );
   }
-  return NextResponse.json({ scholarship });
+  return NextResponse.json({ scholarship }, { headers: { 'Cache-Control': cacheControl } });
 }
 
 export async function PUT(

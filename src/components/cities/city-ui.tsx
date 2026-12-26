@@ -14,21 +14,29 @@ import { cityPageHref, type CityInfo } from '@/lib/city-index';
 import credits from '@/lib/city-photo-credits.json';
 
 export type CityT = Awaited<ReturnType<typeof getServerT>>;
-interface PhotoCredit { path: string; title: string; author: string; source: string; license: string; licenseUrl: string }
+interface PhotoCredit {
+  path: string;
+  title: string;
+  author?: string;
+  source?: string;
+  license?: string;
+  licenseUrl?: string;
+  generated?: boolean;
+}
 const photos: Record<string, PhotoCredit> = credits;
 export const cityContainer = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
 export const cityFocus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B2A4A]';
 export function cityName(city: Pick<CityInfo, 'name' | 'nameCn'>, locale: Locale): string {
   return locale === 'zh' && city.nameCn ? city.nameCn : city.name;
 }
-export function CityPhoto({ slug, name, priority = false, href, compact = false }: { slug: string; name: string; priority?: boolean; href?: string; compact?: boolean }): React.JSX.Element {
+export function CityPhoto({ slug, name, priority = false, href, compact = false, locale = 'en' }: { slug: string; name: string; priority?: boolean; href?: string; compact?: boolean; locale?: Locale }): React.JSX.Element {
   const photo = photos[slug];
   const visual = <div className={`relative overflow-hidden bg-[#F3F4F6] ${compact ? 'h-32' : 'h-40 sm:h-44'}`}>
     {photo ? <Image src={photo.path} alt={name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px" priority={priority} className="object-cover" /> : <div className="flex h-full items-center justify-center gap-3 text-[#1B2A4A]"><MapPin className="size-7" aria-hidden="true" /><span className="text-2xl font-semibold">{name}</span></div>}
   </div>;
   return <figure className={compact ? 'min-h-[152px] min-w-0' : 'min-w-0'}>
     {href ? <Link href={href} className={`block ${cityFocus}`} prefetch={false}>{visual}</Link> : visual}
-    {photo && <figcaption className="truncate px-2 py-1 text-[10px] text-gray-500"><a href={photo.source} target="_blank" rel="noreferrer" className={`underline hover:text-[#1B2A4A] ${cityFocus}`}>{photo.author}</a>{' · '}<a href={photo.licenseUrl} target="_blank" rel="noreferrer" className={`underline ${cityFocus}`}>{photo.license}</a></figcaption>}
+    {photo?.generated ? <figcaption className="truncate px-2 py-1 text-[10px] text-gray-400">{locale === 'zh' ? 'SICA 示意视觉' : 'SICA illustrative visual'}</figcaption> : photo?.source && photo.licenseUrl ? <figcaption className="truncate px-2 py-1 text-[10px] text-gray-500"><a href={photo.source} target="_blank" rel="noreferrer" className={`underline hover:text-[#1B2A4A] ${cityFocus}`}>{photo.author}</a>{' · '}<a href={photo.licenseUrl} target="_blank" rel="noreferrer" className={`underline ${cityFocus}`}>{photo.license}</a></figcaption> : null}
   </figure>;
 }
 

@@ -27,11 +27,31 @@ export async function GET(
       const auth = await requireAdmin(request);
       if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
+    // The `?admin=true` path returns unpublished/archived rows, so it
+    // must never be cached publicly — nor must any authenticated read.
+    const cacheControl =
+      administrative || request.headers.has('authorization')
+        ? 'no-store'
+        : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
+
     let query = supabaseServer.from('programs').select('*').eq('slug', slug);
     if (!administrative) query = query.eq('is_published', true).is('archived_at', null);
     const { data, error } = await query.maybeSingle();
-    if (error) return NextResponse.json({ error: 'Unable to load program' }, { status: 503 });
-    return data ? NextResponse.json({ program: mapProgramFromDb(data) }) : NextResponse.json({ error: 'Program not found' }, { status: 404 });
+    if (error) {
+      return NextResponse.json(
+        { error: 'Unable to load program' },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    return data
+      ? NextResponse.json(
+          { program: mapProgramFromDb(data) },
+          { headers: { 'Cache-Control': cacheControl } },
+        )
+      : NextResponse.json(
+          { error: 'Program not found' },
+          { status: 404, headers: { 'Cache-Control': cacheControl } },
+        );
   }
 
   const program = staticPrograms.find((p) => p.slug === slug);

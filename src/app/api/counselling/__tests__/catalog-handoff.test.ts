@@ -44,14 +44,14 @@ describe('catalog context reaches existing staff-visible storage', () => {
     expect(mocks.mail).toHaveBeenCalledWith(expect.objectContaining({ topic: 'Computer Science — Example University\nFunding question' }));
   });
   it('saves the canonical path and selected entry beside assessment notes and retains user preferences', async () => {
-    const response = await assess(request({ firstName: 'Test', lastName: 'Student', email: 'student@example.test', whatsapp: '+123456789', country: 'Example', program: 'computer-science', university: 'example-university', notes: 'My question', intendedMajor: 'Computer Science', targetUniversities: 'Example University', utmCampaign: 'intake' }));
+    const response = await assess(request({ firstName: 'Test', lastName: 'Student', email: 'student@example.test', whatsapp: '+123456789', country: 'Example', dateOfBirth: '2000-01-02', currentEducation: 'High School', program: 'computer-science', university: 'example-university', notes: 'My question', intendedMajor: 'Computer Science', targetUniversities: 'Example University', utmCampaign: 'intake' }));
     expect(response.status).toBe(200);
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ source_page: selection.sourcePath, notes: expect.stringContaining('Computer Science — Example University (/programs/computer-science)'), intended_major: 'Computer Science', target_universities: 'Example University', utm_campaign: 'intake' }));
     expect((await response.json()).selection).toEqual(selection);
   });
   it.each([book, assess])('rejects mismatched selection before creating a record or sending email', async (handler) => {
     mocks.resolve.mockRejectedValue(new CatalogSelectionError('Mismatched selection'));
-    const response = await handler(request({ firstName: 'Test', lastName: 'Student', name: 'Test Student', email: 'student@example.test', phone: '+123456789', whatsapp: '+123456789', country: 'Example', slotStart: '2026-10-26T01:00:00Z', program: 'computer-science', university: 'wrong' }));
+    const response = await handler(request({ firstName: 'Test', lastName: 'Student', name: 'Test Student', email: 'student@example.test', phone: '+123456789', whatsapp: '+123456789', country: 'Example', dateOfBirth: '2000-01-02', currentEducation: 'High School', intendedMajor: 'Computer Science', slotStart: '2026-10-26T01:00:00Z', program: 'computer-science', university: 'wrong' }));
     expect(response.status).toBe(400);
     expect(mocks.insert).not.toHaveBeenCalled();
     expect(mocks.mail).not.toHaveBeenCalled();

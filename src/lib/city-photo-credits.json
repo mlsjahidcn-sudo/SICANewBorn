@@ -70,5 +70,65 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Wuhan-2.jpg",
     "path": "/cities/wuhan.webp"
+  },
+  "changsha": {
+    "city": "changsha",
+    "title": "AI-assisted illustrative view of Changsha",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/changsha.webp",
+    "generated": true
+  },
+  "chongqing": {
+    "city": "chongqing",
+    "title": "AI-assisted illustrative view of Chongqing",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/chongqing.webp",
+    "generated": true
+  },
+  "dalian": {
+    "city": "dalian",
+    "title": "AI-assisted illustrative view of Dalian",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/dalian.webp",
+    "generated": true
+  },
+  "harbin": {
+    "city": "harbin",
+    "title": "AI-assisted illustrative view of Harbin",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/harbin.webp",
+    "generated": true
+  },
+  "hefei": {
+    "city": "hefei",
+    "title": "AI-assisted illustrative view of Hefei",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/hefei.webp",
+    "generated": true
+  },
+  "kunming": {
+    "city": "kunming",
+    "title": "AI-assisted illustrative view of Kunming",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/kunming.webp",
+    "generated": true
+  },
+  "nanning": {
+    "city": "nanning",
+    "title": "AI-assisted illustrative view of Nanning",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/nanning.webp",
+    "generated": true
+  },
+  "shenyang": {
+    "city": "shenyang",
+    "title": "AI-assisted illustrative view of Shenyang",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/shenyang.webp",
+    "generated": true
+  },
+  "tianjin": {
+    "city": "tianjin",
+    "title": "AI-assisted illustrative view of Tianjin",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/tianjin.webp",
+    "generated": true
+  },
+  "xian": {
+    "city": "xian",
+    "title": "AI-assisted illustrative view of Xi'an",
+    "path": "https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/cities/xian.webp",
+    "generated": true
   }
 }
