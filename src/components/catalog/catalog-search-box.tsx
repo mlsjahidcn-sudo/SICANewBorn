@@ -63,6 +63,9 @@ export function CatalogSearchBox({ query, onSearch, onKindChange, variant = 'dir
     router.push(item.href);
   };
   const submit = (event: FormEvent<HTMLFormElement>): void => {
+    // WebMCP invocation should use the native, read-only GET navigation
+    // so the browser can deliver the resulting page to its agent.
+    if ((event.nativeEvent as SubmitEvent & { agentInvoked?: boolean }).agentInvoked) return;
     event.preventDefault();
     if (composition.current) return;
     setOpen(false);
@@ -84,13 +87,13 @@ export function CatalogSearchBox({ query, onSearch, onKindChange, variant = 'dir
   return (
     <div className="min-w-0 text-[#1B2A4A]">
       {variant === 'hero' && categories}
-      <form method="get" action={`/${query.kind}`} onSubmit={submit} role="search" aria-label={t('catalog.searchLabel')} className="relative flex gap-2">
+      <form method="get" action={`/${query.kind}`} {...{ toolname: `browse_${query.kind}_catalog`, toolautosubmit: '', tooldescription: `Search SICA’s public ${query.kind} directory and navigate to matching results. No personal details or application submission required.` }} onSubmit={submit} role="search" aria-label={t('catalog.searchLabel')} className="relative flex gap-2">
         <div className="relative min-w-0 flex-1" onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
         }}>
           <Search className="pointer-events-none absolute left-4 top-4 h-5 w-5 text-[#1B2A4A]" aria-hidden="true" />
           <input
-            ref={input} type="search" name="q" role="combobox" value={draft} maxLength={CATALOG_QUERY_MAX}
+            ref={input} type="search" name="q" {...{ toolparamdescription: "Search keyword, university, city or academic subject." }} role="combobox" value={draft} maxLength={CATALOG_QUERY_MAX}
             aria-label={t('catalog.placeholder')} placeholder={t('catalog.placeholder')}
             aria-autocomplete="list" aria-expanded={visible} aria-controls={visible ? `${id}-suggestions` : undefined}
             aria-activedescendant={visible && active >= 0 ? `${id}-option-${active}` : undefined}

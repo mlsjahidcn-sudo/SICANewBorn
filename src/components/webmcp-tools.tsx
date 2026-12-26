@@ -31,6 +31,7 @@ interface ModelContextTool {
 interface ModelContextLike {
   registerTool: (tool: ModelContextTool) => unknown;
   unregisterTool?: (name: string) => unknown;
+  waitForToolsUntil?: (promise: Promise<unknown>) => unknown;
 }
 
 declare global {
@@ -243,8 +244,7 @@ function collectCleanup(
     return;
   }
   if (handle && typeof (handle as { unregister?: unknown }).unregister === 'function') {
-    const unregister = (handle as { unregister: () => void }).unregister;
-    cleanups.push(() => unregister());
+    cleanups.push(() => (handle as { unregister: () => void }).unregister());
     return;
   }
   if (typeof context.unregisterTool === 'function') {
@@ -258,47 +258,44 @@ export function WebMcpTools(): null {
   useEffect(() => {
     if (typeof navigator === 'undefined' || typeof document === 'undefined') return;
 
+    // Current Chromium exposes the per-document API; retain support for
+    // older runtimes exposing navigator.modelContext without double registration.
+    const context = document.modelContext ?? navigator.modelContext;
+    if (!context || typeof context.registerTool !== 'function') return;
     const cleanups: Array<() => void> = [];
+    const pending: Promise<unknown>[] = [];
+    let disposed = false;
 
-    if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
-      for (const tool of WEB_MCP_TOOLS) {
-        try {
-          const handle = navigator.modelContext.registerTool(tool);
-          if (handle && typeof (handle as Promise<unknown>).then === 'function') {
-            (handle as Promise<unknown>).catch(() => undefined);
-          } else {
-            collectCleanup(handle, navigator.modelContext, tool.name, cleanups);
-          }
-        } catch {
-          // A rejected registration must never break the page.
-        }
+    const cleanupSafely = (callback: () => void) => {
+      try { callback(); } catch { /* A registry must never break the page. */ }
+    };
+    const rememberHandle = (handle: unknown, name: string) => {
+      if (disposed) {
+        const late: Array<() => void> = [];
+        // A late async registration may return its own disposer. Avoid
+        // unregistering by name after a newer React mount has registered it.
+        collectCleanup(handle, { registerTool: context.registerTool }, name, late);
+        late.forEach(cleanupSafely);
+      } else {
+        collectCleanup(handle, context, name, cleanups);
       }
-    }
-
-    const docContext = document.modelContext;
-    if (docContext && typeof docContext.registerTool === 'function' && docContext !== navigator.modelContext) {
-      for (const tool of WEB_MCP_TOOLS) {
-        try {
-          const handle = docContext.registerTool(tool);
-          if (handle && typeof (handle as Promise<unknown>).then === 'function') {
-            (handle as Promise<unknown>).catch(() => undefined);
-          } else {
-            collectCleanup(handle, docContext, tool.name, cleanups);
-          }
-        } catch {
-          // Same rule as above.
+    };
+    for (const tool of WEB_MCP_TOOLS) {
+      try {
+        const handle = context.registerTool(tool);
+        if (handle && typeof (handle as Promise<unknown>).then === 'function') {
+          pending.push(Promise.resolve(handle).then((value) => rememberHandle(value, tool.name), () => undefined));
+        } else {
+          rememberHandle(handle, tool.name);
         }
-      }
+      } catch { /* Unsupported or rejected registration is non-fatal. */ }
     }
-
+    if (pending.length) {
+      try { context.waitForToolsUntil?.(Promise.allSettled(pending)); } catch { /* Older runtime. */ }
+    }
     return () => {
-      for (const cleanup of cleanups) {
-        try {
-          cleanup();
-        } catch {
-          // Ignore — the page is going away anyway.
-        }
-      }
+      disposed = true;
+      cleanups.forEach(cleanupSafely);
     };
   }, []);
 

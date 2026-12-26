@@ -49,9 +49,9 @@ export function getOrganizationSchema() {
       // Only real, verifiable profile URLs belong here. The footer used
       // to link bare https://www.instagram.com/ etc.; those were
       // removed in Phase 145 because a homepage-only social link is a
-      // low-trust sameAs. SICA's live public profile is its WhatsApp
-      // Business account — the same number published on the contact
-      // page and in src/lib/contact.ts.
+      // low-trust sameAs. The YouTube channel identifies SICA and links
+      // back to studyinchina.academy; WhatsApp matches the public contact.
+      'https://www.youtube.com/channel/UCKQkK6pVMQNzeXLz9Z9-N4Q',
       'https://wa.me/8617325764171',
     ],
     knowsAbout: [

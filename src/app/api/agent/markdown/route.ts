@@ -47,18 +47,17 @@ function sanitizePath(raw: string | null): string | null {
 }
 
 /**
- * Origin to fetch the HTML from. The Host header is only trusted when it
- * matches the configured site or a loopback dev server — otherwise a
- * forged Host could point the fetch at another machine.
+ * Origin to fetch the HTML from. Do not trust forwarded host or protocol
+ * headers; only the configured site or local development is supported.
  */
 function resolveOrigin(request: Request): string {
-  const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '').split(',')[0].trim();
-  if (!host) return SITE_URL;
-  const siteHost = new URL(SITE_URL).host;
-  const isLoopback = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-  if (host !== siteHost && !isLoopback) return SITE_URL;
-  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
-  return `${proto}://${host}`;
+  // Only the configured origin is trusted in production. For local
+  // development, the Request URL (not forwarded host/proto) may be loopback.
+  if (process.env.NODE_ENV !== 'production') {
+    const url = new URL(request.url);
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return url.origin;
+  }
+  return SITE_URL;
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -75,6 +74,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const origin = resolveOrigin(request);
+  const requestedLocale = new URL(target, origin).searchParams.get('lang');
+  const cookieLocale = request.headers.get('cookie')?.match(/(?:^|;\s*)sica-locale=(en|zh)(?:;|$)/)?.[1];
+  const locale = requestedLocale === 'en' || requestedLocale === 'zh' ? requestedLocale : cookieLocale;
 
   let html: string;
   try {
@@ -82,10 +84,11 @@ export async function GET(request: Request): Promise<Response> {
       headers: {
         accept: 'text/html,application/xhtml+xml',
         [INTERNAL_HEADER]: '1',
-        cookie: request.headers.get('cookie') ?? '',
+        // Public rendition only. Never forward visitor authentication cookies.
+        ...(locale ? { cookie: `sica-locale=${locale}` } : {}),
         'user-agent': 'SICA-Agent-Markdown/1.0',
       },
-      redirect: 'follow',
+      redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
@@ -121,6 +124,7 @@ export async function GET(request: Request): Promise<Response> {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
       'Vary': 'Accept',
+      'Content-Signal': 'search=yes, ai-train=no, ai-input=yes',
       'Cache-Control': 'private, no-store, max-age=0',
       'X-Content-Type-Options': 'nosniff',
     },
