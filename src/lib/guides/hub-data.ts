@@ -1,4 +1,5 @@
 import type { LocalizedGuideCards } from './hub-types';
+import { phaseOneCards } from './phase-one';
 
 /**
  * Hub data for /guides. Each card links to a single long-form
@@ -20,6 +21,7 @@ import type { LocalizedGuideCards } from './hub-types';
  */
 export const guideCards: LocalizedGuideCards = {
   en: [
+    ...phaseOneCards('en'),
     {
       slug: 'csc-scholarship-deadlines-2027-2028', href: '/csc-scholarship-deadlines-2027-2028',
       icon: 'calendar-clock', category: 'listicle', title: 'CSC 2027/2028 deadlines by country',
@@ -970,6 +972,7 @@ export const guideCards: LocalizedGuideCards = {
     },
   ],
   zh: [
+    ...phaseOneCards('zh'),
     {
       slug: 'csc-scholarship-deadlines-2027-2028', href: '/csc-scholarship-deadlines-2027-2028',
       icon: 'calendar-clock', category: 'listicle', title: 'CSC 2027/2028 各国截止日',

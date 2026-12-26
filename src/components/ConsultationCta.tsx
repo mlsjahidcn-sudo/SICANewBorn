@@ -21,22 +21,30 @@ export function ConsultationCta({
   slug,
   variant = 'inline',
   sourcePage,
+  title,
+  body,
 }: {
   slug?: string;
   sourcePage?: string;
-  variant?: 'inline' | 'hero';
+  title?: string;
+  body?: string;
+  variant?: 'inline' | 'hero' | 'mobile';
 }) {
-  return <ConsultationCtaInner slug={slug} variant={variant} sourcePage={sourcePage} />;
+  return <ConsultationCtaInner slug={slug} variant={variant} sourcePage={sourcePage} title={title} body={body} />;
 }
 
 function ConsultationCtaInner({
   slug,
   variant,
   sourcePage,
+  title,
+  body,
 }: {
   slug?: string;
   sourcePage?: string;
-  variant: 'inline' | 'hero';
+  variant: 'inline' | 'hero' | 'mobile';
+  title?: string;
+  body?: string;
 }) {
   const { t, locale } = useI18n();
   const from = slug ?? 'generic';
@@ -44,6 +52,16 @@ function ConsultationCtaInner({
   if (sourcePage) params.set('sourcePage', sourcePage);
   const consultHref = `/counselling?${params}#book`;
   const onConsultClick = () => track('apply_click', { location: `consult_${from}`, slug: slug ?? 'none', locale });
+
+  if (variant === 'mobile') {
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white px-3 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-sm lg:hidden">
+        <Link href={consultHref} onClick={onConsultClick} className="flex min-h-11 items-center justify-center gap-2 bg-[#9B1B30] px-4 py-2 text-sm font-semibold text-white hover:bg-[#7A1526] focus-visible:ring-2 focus-visible:ring-[#1B2A4A]">
+          <CalendarCheck className="h-4 w-4" aria-hidden />{t('consultationCta.heroConsult')}
+        </Link>
+      </div>
+    );
+  }
 
   if (variant === 'hero') {
     // One conversion path: the free consultation.
@@ -63,7 +81,7 @@ function ConsultationCtaInner({
         {/* Hidden on phones, where the hero already stacks the search box
             and booking button; the button label says enough. */}
         <p className="hidden max-w-md text-sm leading-snug text-white/70 sm:block">
-          {t('consultationCta.freeBody')}
+          {body ?? t('consultationCta.freeBody')}
         </p>
       </div>
     );
@@ -77,10 +95,10 @@ function ConsultationCtaInner({
             {t('consultationCta.freeEyebrow')}
           </div>
           <h2 className="mb-2 text-xl font-bold sm:text-2xl">
-            {t('consultationCta.freeTitle')}
+            {title ?? t('consultationCta.freeTitle')}
           </h2>
           <p className="text-sm leading-relaxed text-gray-300">
-            {t('consultationCta.freeBody')}
+            {body ?? t('consultationCta.freeBody')}
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-2">
