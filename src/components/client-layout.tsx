@@ -21,9 +21,6 @@ import { WebMcpTools } from '@/components/webmcp-tools';
  * - ContactLauncher: the single floating contact button (WhatsApp,
  *   AI assistant, WeChat, email). It loads the 50KB+ chatbot tree
  *   only when a visitor picks the AI assistant.
- * - KitPromoPopup: exit-intent / delayed promo for /china-admission-kit
- *   (replaces ExitIntentPopup counselling overlay). Also mounts on
- *   quiet university/program detail pages.
  * - WebinarPromoPopup: static-config invitation card (restored
  *   after Phase 165 removed it with the dynamic sessions API).
  *
@@ -36,10 +33,6 @@ const ContactLauncher = dynamic(
   () => import('@/components/contact-launcher').then((m) => m.ContactLauncher),
   { ssr: false, loading: () => null },
 );
-const KitPromoPopup = dynamic(() => import('@/components/kit-promo-popup').then((m) => m.KitPromoPopup), {
-  ssr: false,
-  loading: () => null,
-});
 const WebinarPromoPopup = dynamic(
   () => import('@/components/webinar-promo-popup').then((m) => m.WebinarPromoPopup),
   { ssr: false, loading: () => null },
@@ -86,16 +79,8 @@ export function ClientLayout({
         <WebMcpTools />
         <main className="flex-1">{children}</main>
         <Footer counts={catalogCounts} />
-        {/* Promotions yield to navigation, form entry and open dialogs:
-            PublicPromotions only mounts them once the visitor has engaged
-            with the page, and hides them again while they are typing in a
-            form or reading a dialog. The Kit promo replaces the old
-            exit-intent counselling overlay and mounts on quiet detail
-            pages too. */}
-        {!isHandoff && <PublicPromotions paused={mobileMenuOpen}>
-          <KitPromoPopup />
-          {!quiet && <WhatsAppGroupPopup />}
-        </PublicPromotions>}
+        {/* Community promotion yields to form entry and open dialogs. */}
+        {!quiet && <PublicPromotions paused={mobileMenuOpen}><WhatsAppGroupPopup /></PublicPromotions>}
         {/* The webinar modal owns the promo slot while a session is upcoming,
             so it sits OUTSIDE PublicPromotions: Radix renders
             role="dialog" data-state="open", which PublicPromotions reads as

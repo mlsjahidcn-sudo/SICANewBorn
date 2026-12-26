@@ -3,6 +3,8 @@ export interface CatalogVerification {
   verifiedAt?: string;
   intake?: string;
   intakeCn?: string;
+  /** Historical source note; not an assertion of live admission availability. */
+  sourceNote?: string;
   intakeStatus?: 'unknown' | 'open' | 'closed';
   deadline?: string;
   funding?: string;

@@ -582,7 +582,7 @@ export async function GuidePage({
 
           {/* Phase 147 (Task 7): the free-consultation conversion
               block — renders on every GuidePage by default. */}
-          {showConsult && <ConsultationCta slug={pathSegment} />}
+          {showConsult && <ConsultationCta slug={pathSegment} sourcePage={resolvedUrlPath} />}
 
           {/* FAQ */}
           <section id="faq" className="scroll-mt-24">
@@ -646,17 +646,17 @@ export async function GuidePage({
               </ul>
             </nav>
 
-            {/* Quick apply CTA — kit buy only */}
+            {/* Quick consultation CTA */}
             <div className="bg-[#9B1B30] text-white p-5">
               <h3 className="font-bold mb-2">{zh ? '准备开始申请？' : 'Ready to start?'}</h3>
               <p className="text-sm text-white/90 mb-4 leading-relaxed">
-                {guide.ctaSubtitle}
+                {zh ? '与顾问讨论你的学术背景、入学季、奖学金和申请步骤。' : 'Discuss your academic background, intake, scholarship options and next application steps.'}
               </p>
               <Link
-                href={`/china-admission-kit?from=${encodeURIComponent(pathSegment)}`}
+                href={`/counselling?${new URLSearchParams({ from: pathSegment, sourcePage: resolvedUrlPath })}#book`}
                 className="block text-center px-4 py-2.5 bg-white text-[#9B1B30] text-sm font-semibold uppercase tracking-wider hover:bg-[#FAFAF8] transition-colors"
               >
-                {guide.ctaApplyLabel}
+                {zh ? '预约免费咨询' : 'Book a free consultation'}
               </Link>
             </div>
           </div>

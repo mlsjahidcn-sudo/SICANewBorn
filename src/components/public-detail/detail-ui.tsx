@@ -38,16 +38,6 @@ export function detailCounsellingHref(input: {
   return `/counselling?${detailAttributionParams(input)}#book`;
 }
 
-/** Primary detail CTA → China Admission Kit landing (counselling stays secondary). */
-export function detailKitHref(input: {
-  universitySlug: string;
-  name: string;
-  programSlug?: string;
-  programName?: string;
-}): string {
-  return `/china-admission-kit?${detailAttributionParams(input)}`;
-}
-
 export function useDetailSection(keys: readonly string[]): [string, (value: string) => void] {
   const sp = useSearchParams();
   const pathname = usePathname();

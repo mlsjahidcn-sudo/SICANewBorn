@@ -16,9 +16,9 @@ import UniversityLogo from '@/components/university-logo';
 import { RelatedNews } from '@/components/RelatedNews';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { DetailBack, DetailFacts, DetailNav, DetailNotice, DetailSection, DetailSpec, detailContainer, detailKitHref, detailLink, detailLinkOnDark, useDetailSection } from '@/components/public-detail/detail-ui';
+import { DetailBack, DetailFacts, DetailNav, DetailNotice, DetailSection, DetailSpec, detailContainer, detailLink, detailLinkOnDark, useDetailSection } from '@/components/public-detail/detail-ui';
 import { ConsultationBookingCard } from '@/components/public-detail/consultation-booking-card';
-import { scrollToBooking } from '@/components/public-detail/booking-anchor';
+import { scrollToBooking, BOOKING_ANCHOR_ID } from '@/components/public-detail/booking-anchor';
 import type { CatalogSelection } from '@/lib/catalog-selection';
 import { UniversityPrograms } from '@/components/public-detail/university-programs';
 import { detailText, localizedDetail, localizedItems } from '@/lib/detail-content';
@@ -63,7 +63,6 @@ export default function UniversityDetailClient({ university: uni, programPage, p
     universityNameCn: uni.nameCn,
     sourcePath: `/universities/${uni.slug}`,
   };
-  const kitHref = detailKitHref({ universitySlug: uni.slug, name });
   const sections = [
     { key: 'overview', label: t('uni.overview') },
     { key: 'programs', label: `${t('nav.programs')} (${programSummary.total})` },
@@ -72,12 +71,12 @@ export default function UniversityDetailClient({ university: uni, programPage, p
     { key: 'campusLife', label: t('uni.campusLife') },
   ];
   const evidence = uni.detailVerification;
-  const listedIntake = datedIntake(text(uni.intake, uni.intakeCn), evidence);
+  const listedIntake = datedIntake(text(uni.intake, uni.intakeCn), evidence) || text(uni.intake, uni.intakeCn);
   const heroFacts = [
     { label: t('detail.programCount'), value: String(programSummary.total) },
     { label: t('uni.undergrad'), value: text(uni.tuitionUndergrad) || missing },
     { label: t('uni.graduate'), value: text(uni.tuitionGraduate) || missing },
-    { label: t('detail.datedIntake'), value: listedIntake || t('detail.confirmFunding') },
+    { label: t('detail.recordedIntake'), value: listedIntake || missing },
   ];
   const profile = [
     uni.established > 0 ? { label: t('uni.established'), value: String(uni.established) } : null,
@@ -120,9 +119,9 @@ export default function UniversityDetailClient({ university: uni, programPage, p
             </div>
           </div>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link data-detail-primary href={kitHref} onClick={() => track('apply_click', { location: 'university_hero_kit', slug: uni.slug, locale })} className={`${detailLink} w-full sm:w-auto`}>
-              {t('consultationCta.ctaPrimary')}
-            </Link>
+            <a data-detail-primary href={`#${BOOKING_ANCHOR_ID}`} onClick={(event) => { event.preventDefault(); track('apply_click', { location: 'university_hero_booking', slug: uni.slug, locale }); scrollToBooking(); }} className={`${detailLink} w-full sm:w-auto`}>
+              {t('consultationCta.heroConsult')}
+            </a>
             <button type="button" onClick={openPrograms} className={`${detailLinkOnDark} w-full sm:w-auto`}>
               {t('uni.viewAllPrograms')} ({programSummary.total})
             </button>
@@ -157,6 +156,17 @@ export default function UniversityDetailClient({ university: uni, programPage, p
                 {uni.qsWorldRanking > 0 && <p className="mt-4 text-sm text-[#1B2A4A]"><span className="bg-[#D4A853] px-2 py-1 font-semibold">QS #{uni.qsWorldRanking}</span>{evidence?.rankingYear && <span className="ml-2">{evidence.rankingYear}</span>}{evidence?.rankingSourceUrl ? <a href={evidence.rankingSourceUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-xs underline">{t('detail.viewSource')}</a> : null}</p>}
                 <EvidenceSource evidence={evidence} />
               </DetailSection>
+              <DetailEvidence evidence={evidence} recordedIntake={text(uni.intake, uni.intakeCn)} recordedDeadline={uni.applicationDeadline?.slice(0, 10)} />
+              <DetailSection title={t('detail.chooseProgramTitle')} lede={t('detail.chooseProgramHelp', { count: programSummary.total })}>
+                {programPage.rows.slice(0, 3).map((program) => (
+                  <Link key={program.slug} href={`/programs/${program.slug}`} className="flex items-center justify-between gap-3 border-b border-gray-100 py-3 text-sm hover:text-[#9B1B30]">
+                    <span className="min-w-0"><span className="block font-semibold break-words">{text(program.name, program.nameCn)}</span><span className="mt-1 block text-xs text-gray-600">{program.degree || missing} · {program.language || missing} · {program.tuition || missing}</span></span>
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                  </Link>
+                ))}
+                <button type="button" onClick={openPrograms} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#9B1B30] hover:underline">{t('uni.viewAllPrograms')} ({programSummary.total}) <ArrowRight className="h-4 w-4" aria-hidden /></button>
+              </DetailSection>
+
 
               {highlights.length > 0 ? (
                 <DetailSection title={t('uni.highlights')}>
@@ -284,14 +294,19 @@ export default function UniversityDetailClient({ university: uni, programPage, p
               selection={bookingSelection}
               name={name}
               surface="university_detail"
-              kitHref={kitHref}
             />
           </aside>
         </div>
       </Tabs>
 
       <DetailFaq items={buildUniversityFaqItems(uni, programSummary.total, locale)} />
-      <DetailActionBar href={kitHref} name={name} slug={uni.slug} assessmentHref={kitHref} />
+      <div className={`${detailContainer} pb-8`}>
+        <section className="flex flex-col gap-4 border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div><h2 className="text-lg font-bold">{t('detail.planNextStep')}</h2><p className="mt-1 max-w-xl text-sm leading-6 text-gray-600">{t('detail.planNextStepBody')}</p></div>
+          <a href={`#${BOOKING_ANCHOR_ID}`} onClick={(event) => { event.preventDefault(); track('apply_click', { location: 'university_after_faq_booking', slug: uni.slug, locale }); scrollToBooking(); }} className={`${detailLink} shrink-0`}>{t('consultationCta.heroConsult')}</a>
+        </section>
+      </div>
+      <DetailActionBar name={name} slug={uni.slug} assessmentHref={`/assessment?university=${encodeURIComponent(uni.slug)}#assessment-form`} />
 
       {related.length > 0 ? (
         <section className="border-y border-gray-200 bg-white py-12">

@@ -6,6 +6,7 @@ import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/lib/i18n';
+import { ConsultationCta } from '@/components/ConsultationCta';
 import {
   scholarshipTypes,
   scholarshipTypesCn,
@@ -379,6 +380,7 @@ export default function ScholarshipsClient({ initialScholarships }: Scholarships
           </div>
         )}
       </section>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><ConsultationCta slug="scholarships" sourcePage="/scholarships" /></div>
     </main>
   );
 }

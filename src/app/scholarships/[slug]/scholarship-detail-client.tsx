@@ -13,6 +13,7 @@ import { scholarshipDeadline } from '@/lib/scholarship-deadlines';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/lib/i18n';
+import { track } from '@/lib/analytics';
 import type { Scholarship } from '@/lib/data';
 import { ChevronRight, Clock, Globe, GraduationCap, Gift, CheckCircle, ExternalLink, ArrowRight, ShieldCheck, FileText, HeartHandshake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,8 @@ import { RelatedNews } from '@/components/RelatedNews';
 export default function ScholarshipDetailClient({ scholarship }: { scholarship: Scholarship }) {
   const { t, locale } = useI18n();
   const [activeTab, setActiveTab] = useState('overview');
+  const consultHref = `/counselling?${new URLSearchParams({from: `scholarship_${scholarship.slug}`, sourcePage: `/scholarships/${scholarship.slug}`})}#book`;
+  const book = () => track('apply_click', { location: 'scholarship_booking', slug: scholarship.slug, locale });
 
   const tabs = [
     { id: 'overview', label: t('schol.overview') },
@@ -124,6 +127,7 @@ export default function ScholarshipDetailClient({ scholarship }: { scholarship: 
           </div>
 
           <h1 className="text-3xl md:text-4xl font-bold mb-6">{name}</h1>
+          <Link href={consultHref} onClick={book} className="mb-6 inline-flex min-h-11 items-center justify-center gap-2 bg-[#9B1B30] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7A1526]">{t('consultationCta.heroConsult')}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white/10 p-4">
@@ -364,9 +368,8 @@ export default function ScholarshipDetailClient({ scholarship }: { scholarship: 
                   {t('schol.freeService')}
                 </li>
               </ul>
-              <Button className="w-full bg-[#9B1B30] hover:bg-[#7A1526] text-white rounded-none font-bold uppercase tracking-wide text-sm">
-                {t('schol.applyViaSica')}
-                <ArrowRight className="w-4 h-4 ml-2" />
+              <Button asChild className="w-full bg-[#9B1B30] hover:bg-[#7A1526] text-white rounded-none font-bold text-sm">
+                <Link href={consultHref} onClick={book}>{t('consultationCta.heroConsult')}<ArrowRight className="w-4 h-4 ml-2" /></Link>
               </Button>
             </div>
 

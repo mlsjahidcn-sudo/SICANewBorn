@@ -10,6 +10,7 @@ export const catalogVerificationSchema = z.object({
   verifiedAt: date,
   intake: z.string().max(160).optional(),
   intakeCn: z.string().max(160).optional(),
+  sourceNote: z.string().max(1000).optional(),
   intakeStatus: z.enum(['unknown', 'open', 'closed']).optional(),
   deadline: date,
   funding: z.string().max(4000).optional(),
@@ -27,6 +28,24 @@ export const catalogVerificationSchema = z.object({
 });
 
 export function readCatalogVerification(value: unknown): CatalogVerification | undefined {
+  // Older imports stored source_url (sometimes multiple pipe-separated links),
+  // fetched_at and a narrative intake_status. Recover their provenance without
+  // turning a narrative into an open-intake or scholarship claim.
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const raw = value as Record<string, unknown>;
+    if (!raw.sourceUrl && typeof raw.source_url === 'string' && typeof raw.fetched_at === 'string') {
+      const first = raw.source_url.split('|').map((part) => part.trim()).find((part) => {
+        try { const url = new URL(part); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password; } catch { return false; }
+      });
+      if (!first) return undefined;
+      const normalized = catalogVerificationSchema.safeParse({
+        sourceUrl: first,
+        verifiedAt: raw.fetched_at.slice(0, 10),
+        ...(typeof raw.intake_status === 'string' ? { sourceNote: raw.intake_status.slice(0, 1000) } : {}),
+      });
+      return normalized.success ? normalized.data : undefined;
+    }
+  }
   const parsed = catalogVerificationSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }

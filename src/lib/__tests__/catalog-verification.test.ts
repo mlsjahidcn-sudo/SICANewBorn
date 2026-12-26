@@ -29,6 +29,12 @@ describe('evidence-based public details', () => {
     expect(readCatalogVerification({ sourceUrl: 'https://university.edu.cn', verifiedAt: '2099-01-01' })).toBeUndefined();
     expect(catalogVerificationSchema.safeParse({ funding: 'Full funding' }).success).toBe(false);
   });
+  it('retains legacy source provenance without promoting narrative availability or funding', () => {
+    const evidence = readCatalogVerification({ source_url: 'https://university.edu.cn/admissions | https://university.edu.cn/fees', fetched_at: '2026-01-01', intake_status: '2026 closed; 2027 not confirmed', funding: 'Previous tuition waiver' });
+    expect(evidence).toEqual({ sourceUrl: 'https://university.edu.cn/admissions', verifiedAt: '2026-01-01', sourceNote: '2026 closed; 2027 not confirmed' });
+    expect(verifiedEvidence(evidence)).toBe(true);
+    expect(readCatalogVerification({ source_url: 'javascript:alert(1)', fetched_at: '2026-01-01' })).toBeUndefined();
+  });
   it('shares exactly the visible answers with FAQ schema in both languages', () => {
     for (const locale of ['en', 'zh'] as const) {
       const items = buildProgramFaqItems(programs[0], universities[0].name, locale);

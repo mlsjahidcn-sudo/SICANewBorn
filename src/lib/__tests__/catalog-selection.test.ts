@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Program, University } from '@/lib/data';
-import { selectionLabel, selectionNotes, selectionQuery, selectionTopic } from '@/lib/catalog-selection';
+import { consultationSourcePage, selectionLabel, selectionNotes, selectionQuery, selectionTopic } from '@/lib/catalog-selection';
 
 const mocks = vi.hoisted(() => ({ program: vi.fn(), university: vi.fn() }));
 vi.mock('@/lib/program-queries', () => ({ getProgramBySlug: mocks.program }));
@@ -14,6 +14,11 @@ beforeEach(() => {
 });
 
 describe('validated catalog handoff', () => {
+  it('retains public lead source paths but excludes query strings and private routes', () => {
+    expect(consultationSourcePage('/guides/visa')).toBe('/guides/visa');
+    expect(consultationSourcePage(undefined, 'catalog_programs')).toBe('/programs');
+    for (const unsafe of ['/student/documents','/admin','https://example.com','/programs?q=private','//example.com']) expect(consultationSourcePage(unsafe)).toBe('/counselling');
+  });
   it('derives the institution and names from the public program, ignoring untrusted labels', async () => {
     const selection = await resolveCatalogSelection({ program: 'computer-science' });
     expect(selection).toMatchObject({ universitySlug: 'example-university', universityName: 'Example University', programName: 'Computer Science', sourcePath: '/programs/computer-science' });

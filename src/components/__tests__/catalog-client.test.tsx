@@ -26,6 +26,7 @@ describe('catalog result navigation and recovery', () => {
     const history = vi.spyOn(window.history, 'pushState');
     render(<View />);
     expect(screen.getByRole('heading', { name: 'Computer Science' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Book a free consultation' })).toHaveAttribute('href', '/counselling?from=catalog_programs#book');
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('combobox', { name: 'Subject, university, or city…' }), { target: { value: 'English CS Beijing' } });
     expect(history).not.toHaveBeenCalled();

@@ -135,10 +135,10 @@ export default async function WebinarPage() {
               </a>
             ) : (
               <a
-                href="/china-admission-kit?from=webinar-hero-closed"
+                href="/counselling?from=webinar-hero-closed&sourcePage=%2Fwebinar-2027-intake-csc#book"
                 className="inline-flex items-center justify-center px-7 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
               >
-                {t('webinar.kitCta')}
+                {t('consultationCta.heroConsult')}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </a>
             )}
@@ -150,10 +150,10 @@ export default async function WebinarPage() {
             </a>
             {registrationOpen ? (
               <a
-                href="/china-admission-kit?from=webinar-hero"
+                href="/counselling?from=webinar-hero&sourcePage=%2Fwebinar-2027-intake-csc#book"
                 className="inline-flex items-center justify-center px-7 py-3 border border-white/30 text-white font-semibold uppercase tracking-wider text-sm hover:bg-white/5 transition-colors"
               >
-                {t('webinar.kitCta')}
+                {t('consultationCta.heroConsult')}
               </a>
             ) : null}
           </div>
@@ -329,10 +329,10 @@ export default async function WebinarPage() {
               {t('webinar.closedBanner.body')}
             </p>
             <a
-              href="/china-admission-kit?from=webinar-closed"
+              href="/counselling?from=webinar-closed&sourcePage=%2Fwebinar-2027-intake-csc#book"
               className="mt-8 inline-flex items-center justify-center px-8 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
             >
-              {t('webinar.kitCta')}
+              {t('consultationCta.heroConsult')}
               <ArrowRight className="ml-2 h-4 w-4" />
             </a>
           </div>
@@ -371,17 +371,17 @@ export default async function WebinarPage() {
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
-              href={registrationOpen ? '#signup' : '/china-admission-kit?from=webinar-footer'}
+              href={registrationOpen ? '#signup' : '/counselling?from=webinar-footer&sourcePage=%2Fwebinar-2027-intake-csc#book'}
               className="inline-flex items-center justify-center px-8 py-3 bg-[#9B1B30] text-white font-semibold uppercase tracking-wider text-sm hover:bg-[#7A1526] transition-colors"
             >
-              {registrationOpen ? t('webinar.cta.bottomCta') : t('webinar.kitCta')}
+              {registrationOpen ? t('webinar.cta.bottomCta') : t('consultationCta.heroConsult')}
             </a>
             {registrationOpen ? (
               <a
-                href="/china-admission-kit?from=webinar-footer"
+                href="/counselling?from=webinar-footer&sourcePage=%2Fwebinar-2027-intake-csc#book"
                 className="inline-flex items-center justify-center px-8 py-3 border border-white/30 text-white font-semibold uppercase tracking-wider text-sm hover:bg-white/5 transition-colors"
               >
-                {t('webinar.kitCta')}
+                {t('consultationCta.heroConsult')}
               </a>
             ) : null}
           </div>

@@ -26,7 +26,7 @@ import { useI18n } from '@/lib/i18n';
 export interface GetStartedCtaProps {
   variant?: 'hero' | 'banner' | 'inline';
   /** Where the user came from — used in the click target's analytics
-   *  and forwarded as `?from=` to the kit landing page. */
+   *  and forwarded as `?from=` to the consultation page. */
   location: string;
   /** Optional university / program context. Forwarded as `?interest=`
    *  / `?program=` query params. */
@@ -49,9 +49,7 @@ export function GetStartedCta({
   if (university) params.set('interest', university);
   if (program) params.set('program', program);
   params.set('from', location);
-  // Primary conversion is now the China Admission Kit landing page.
-  // Free counselling remains available as a secondary CTA elsewhere.
-  const href = `/china-admission-kit${params.toString() ? `?${params}` : ''}`;
+  const href = `/counselling?${params}#book`;
 
   const labelKey =
     variant === 'hero'
@@ -65,7 +63,7 @@ export function GetStartedCta({
     return (
       <Link
         href={href}
-        data-kit-from={location}
+        data-consult-from={location}
         className={`inline-flex items-center justify-center gap-2 bg-[#9B1B30] hover:bg-[#7A1526] text-white font-semibold px-7 py-3 text-base transition-colors ${className}`}
       >
         <Sparkles className="h-5 w-5" />
@@ -79,7 +77,7 @@ export function GetStartedCta({
     return (
       <Link
         href={href}
-        data-kit-from={location}
+        data-consult-from={location}
         className={`inline-flex items-center gap-2 border-2 border-[#9B1B30] text-[#9B1B30] hover:bg-[#9B1B30] hover:text-white px-4 py-2 text-sm font-semibold transition-colors ${className}`}
       >
         <Sparkles className="h-4 w-4" />
@@ -93,7 +91,7 @@ export function GetStartedCta({
   return (
     <Link
       href={href}
-      data-kit-from={location}
+      data-consult-from={location}
       className={`inline-flex items-center gap-1 text-sm font-semibold text-[#9B1B30] hover:underline ${className}`}
     >
       <Sparkles className="h-3.5 w-3.5" />

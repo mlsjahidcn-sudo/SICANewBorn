@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useI18n } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import { track } from '@/lib/analytics';
 import { Menu, X, Globe, FileText, Users, UserPlus, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +21,13 @@ export function Header({ onMobileMenuChange }: { onMobileMenuChange?: (open: boo
   const { t, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname() || '/';
+  const detail = /^\/(universities|programs)\/([a-z0-9-]+)$/.exec(pathname);
+  const params = new URLSearchParams({ from: 'navigation' });
+  if (detail && detail[2] !== 'compare') params.set(detail[1] === 'programs' ? 'program' : 'university', detail[2]);
+  params.set('sourcePage', pathname);
+  const bookingHref = `/counselling?${params}#book`;
+  const onBookingClick = () => track('apply_click', { location: 'header_booking', slug: detail?.[2] ?? 'none', locale });
   useEffect(() => {
     onMobileMenuChange?.(mobileMenuOpen);
     return () => onMobileMenuChange?.(false);
@@ -52,7 +60,6 @@ export function Header({ onMobileMenuChange }: { onMobileMenuChange?: (open: boo
     { href: '/universities', label: t('nav.universities') },
     { href: '/study-in-china', label: t('nav.universities.byCity') },
     { href: '/programs', label: t('nav.programs') },
-    { href: '/china-admission-kit', label: t('nav.admissionKit') },
     // Phase 149: MBBS in China promoted from "buried SEO guide" to
     // mobile nav so the medical cohort finds the pillar page in 1 tap.
     // Other English-medium tracks are covered by /programs.
@@ -130,7 +137,7 @@ export function Header({ onMobileMenuChange }: { onMobileMenuChange?: (open: boo
             asChild
             className="bg-[#9B1B30] hover:bg-[#7A1526] text-white font-semibold text-sm px-5 duration-150 motion-reduce:transition-none"
           >
-            <Link href="/assessment">{t('nav.apply')}</Link>
+            <Link href={bookingHref} onClick={onBookingClick}>{t('nav.bookConsultation')}</Link>
           </Button>
         </div>
 
@@ -204,7 +211,7 @@ export function Header({ onMobileMenuChange }: { onMobileMenuChange?: (open: boo
                 className="bg-[#9B1B30] hover:bg-[#7A1526] text-white font-semibold text-sm flex-1"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <Link href="/assessment">{t('nav.apply')}</Link>
+                <Link href={bookingHref} onClick={onBookingClick}>{t('nav.bookConsultation')}</Link>
               </Button>
             </div>
           </nav>

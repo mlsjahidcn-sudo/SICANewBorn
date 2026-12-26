@@ -61,9 +61,12 @@ export function BookingWizard({
   selectionError = false,
   variant = 'full',
   surface = 'counselling',
+  sourcePage = '/counselling',
 }: {
   selection?: CatalogSelection | null;
   selectionError?: boolean;
+  /** Public informational route from which the student opened the booking page. */
+  sourcePage?: string;
   /** `full` is the /counselling page layout; `compact` fits the 320px detail sidebar. */
   variant?: 'full' | 'compact';
   /** Which surface rendered the wizard — tagged on the GA funnel events. */
@@ -290,7 +293,7 @@ export function BookingWizard({
           website,
           university: selection?.universitySlug,
           program: selection?.programSlug,
-          sourcePage: selection?.sourcePath || '/counselling',
+          sourcePage: selection?.sourcePath || sourcePage,
           ...getCurrentUtm(),
         }),
       });
