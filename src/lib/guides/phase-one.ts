@@ -336,7 +336,7 @@ export const phaseOneGuides: Record<PhaseOneSlug, LocalizedGuide> = {
 const icons: GuideCard['icon'][] = ['calendar-clock','calendar-clock','wallet','graduation-cap','award'];
 export function phaseOneCards(locale: Locale): GuideCard[] {
   return phaseOneSlugs.map((slug,i) => {
-    const guide = phaseOneGuides[slug][locale];
-    return {slug,href:'/'+slug,icon:icons[i],category:'listicle',title:guide.title,subtitle:guide.description,readTime:locale==='zh'?'约 6 分钟':'6 min read',highlight:locale==='zh'?'2027 年入学规划':'2027 application planning'};
+    const { title, description } = phaseOneGuides[slug][locale];
+    return {slug,href:'/'+slug,icon:icons[i],category:'listicle',title,subtitle:description,readTime:locale==='zh'?'约 6 分钟':'6 min read',highlight:locale==='zh'?'2027 年入学规划':'2027 application planning'};
   });
 }

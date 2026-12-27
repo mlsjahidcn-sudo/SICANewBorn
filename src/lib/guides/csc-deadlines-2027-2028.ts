@@ -23,7 +23,7 @@ export const cscDeadlineGuide: LocalizedGuide = {
     slug: 'csc-scholarship-deadlines-2027-2028', updatedAt: CSC_DEADLINES_REVIEWED_AT,
     eyebrow: 'GUIDE · CSC 2027/2028',
     title: 'CSC 2027/2028 deadlines by country: dates and documents',
-    description: 'Track CSC 2027/2028 deadlines by country, official notices, admission letters and bachelor’s CSCA requirements. Bangladesh and Pakistan confirmed; Nigeria: check.',
+    description: 'CSC 2027/28 deadlines, official notices and CSCA requirements. Bangladesh and Pakistan confirmed; Nigeria pending.',
     seoTitle: 'CSC 2027/2028 Deadlines by Country | SICA',
     subtitle: 'There is no single global CSC deadline. Use your country’s official notice, prepare your university admission document, and leave time for your CSCA score report.',
     stats: [{ value: '2027/28', label: 'Scholarship academic year' }, { value: '6', label: 'Confirmed country notices' }, { value: '1', label: 'Countries marked [Check]' }],
