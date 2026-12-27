@@ -22,7 +22,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
     seoTitle: 'China University Application Deadlines 2027',
     seoDescription: 'Sept 2027 and March 2027 intake deadlines for Chinese universities: bachelor\'s, master\'s, PhD, MBBS and CSC scholarship windows, plus CSCA timing.',
     subtitle:
-      'Chinese universities run two main intakes: September (the larger, with more programs and scholarships) and March. For September 2027, apply November 2026 through spring 2027 — CSC 2027/28 deadlines vary by country and university; some country channels close in December 2026, and bachelor\'s applicants need a CSCA score from a November 2026 - January 2027 sitting. Applications for the March 2027 intake close roughly September-December 2026.',
+      'Chinese universities run two main intakes: September (the larger, with more programs and scholarships) and March. For September 2027, apply November 2026 through spring 2027 — CSC 2027/28 deadlines vary by country and university; some country channels close in December 2026, and bachelor\'s applicants need a valid CSCA score within the specific application route’s deadlines. Applications for the March 2027 intake close roughly September-December 2026.',
     stats: [
       { value: 'Sept 2027', label: 'Primary intake' },
       { value: 'Mar 2027', label: 'Secondary intake' },
@@ -30,12 +30,12 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
       { value: 'Nov-Dec 2026', label: 'Start university applications' },
     ],
     quickAnswer:
-      'Chinese universities run two main intakes per year: September (the primary intake, with the most programs and scholarships) and March (secondary, mostly master\'s, Chinese-language, and short-term programs). For September 2027, rolling applications open from November 2026, competitive programs close by March-April 2027, and CSC 2027/28 deadlines vary by country and university; some country channels close in December 2026. Bachelor\'s applicants: a CSCA score is required for CSC scholarship applications and by many universities — sit the exam in November 2026, December 2026, or January 2027 (next confirmed dates on our CSCA exam dates guide). March 2027 intake deadlines fall roughly September-December 2026. Plan 9-12 months ahead.',
+      'Chinese universities run two main intakes per year: September (the primary intake, with the most programs and scholarships) and March (secondary, mostly master\'s, Chinese-language, and short-term programs). For September 2027, rolling applications open from November 2026, competitive programs close by March-April 2027, and CSC 2027/28 deadlines vary by country and university; some country channels close in December 2026. Bachelor\'s applicants: a CSCA score is required for CSC scholarship applications and by many universities — plan the exam around the actual route’s score deadline; the January 2027 sitting is too late for some Type A routes. March 2027 intake deadlines fall roughly September-December 2026. Plan 9-12 months ahead.',
     keyTakeaways: [
       'Two annual intakes: September (primary) + March (secondary)',
       'For September 2027: rolling applications from Nov 2026; competitive programs close by Mar-Apr 2027',
       'CSC 2027/28 deadlines vary by country and university; some country channels close in December 2026',
-      'Bachelor\'s applicants: CSCA score needed for CSC and many universities — next sittings Nov/Dec 2026, Jan 2027 (see https://cscaprep.academy/exam-dates)',
+      'Bachelor\'s applicants: CSCA score needed for CSC and many universities — verify your route’s deadline before registering for an exam (see https://www.csca.cn/)',
       'March 2027 intake deadlines typically September-December 2026',
       'Plan 9-12 months ahead: research + language test + documents + supervisor match',
     ],
@@ -52,7 +52,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
             items: [
               '**September (Fall) intake** — the primary intake at all Chinese universities: the widest program selection and most scholarship money (CSC, provincial). Applications run from November of the prior year (rolling) through summer (late apps at less-selective universities). Plan 9-12 months ahead for the smoothest path.',
               '**March (Spring) intake** — the secondary intake, offered by many but not all universities. Most Spring-start places are master\'s, Chinese language, and short-term programs. Application deadlines typically September-December. Fewer scholarships are available for Spring intake (some university-specific waivers still apply).',
-              '**Bachelor\'s intake** — predominantly September. Some programs (especially Chinese-medium) accept March intake. Verify with each program. **Bachelor\'s applicants: a CSCA score is required for CSC scholarship applications and by many universities — see https://cscaprep.academy/exam-dates for the next sittings.**',
+              '**Bachelor\'s intake** — predominantly September. Some programs (especially Chinese-medium) accept March intake. Verify with each program. **Bachelor\'s applicants: a CSCA score is required for CSC scholarship applications and by many universities — see https://www.csca.cn/ for the next sittings.**',
               '**Master\'s intake** — September at the large majority of universities; a subset also accepts March. Master\'s programs are more flexible on intake timing.',
               '**PhD intake** — September-only at most universities. Some offer Spring PhD intake if a supervisor has funding available. Email potential supervisors 6-9 months ahead to confirm.',
               '**Chinese language program intake** — March + summer + September (most flexible). Many universities offer rolling admissions for language programs with start dates every few months.',
@@ -96,7 +96,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
           {
             type: 'callout',
             tone: 'warning',
-            text: 'Bachelor applicants must choose a CSCA sitting whose valid report is available before their actual channel deadline. A December or January sitting is not automatically early enough for every country. Check the exam calendar and score-release schedule: https://cscaprep.academy/exam-dates',
+            text: 'Bachelor applicants must choose a CSCA sitting whose valid report is available before their actual channel deadline. Bangladesh Type A closes January 10; its undergraduate checklist requires the result at application, so the January 23–24 exam cannot meet that cutoff without an explicit exception. Pakistan HEC closes January 5 at 16:00 local time but names the January CSCA sitting; confirm how to submit the report with HEC. Check the exam calendar and score-release schedule: https://www.csca.cn/',
           },
         ],
       },
@@ -248,7 +248,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
       },
       {
         q: 'Do bachelor\'s applicants need the CSCA for September 2027?',
-        a: 'Yes for CSC scholarship applications — and many universities require it for direct admission too. Math is required for everyone; Physics and/or Chemistry depend on the university. For September 2027, note that November registration closed on 21 Oct 2026; next sittings 19–20 Dec 2026 and 23–24 Jan 2027. Choose a sitting whose report is available before your actual channel deadline; do not assume December or January is early enough. Full calendar: https://cscaprep.academy/exam-dates',
+        a: 'Yes for CSC scholarship applications — and many universities require it for direct admission too. Math is required for everyone; Physics and/or Chemistry depend on the university. The next January 23–24 sitting is after Bangladesh’s January 10 Type A deadline. For Pakistan, HEC mentions the January test but applicants should confirm submission handling. Other routes may accept later scores; check each official deadline. Full calendar: https://www.csca.cn/',
       },
       {
         q: 'How long does admission take after applying?',
@@ -331,7 +331,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
     description:
       '2027 年 9 月与 3 月入学的中国大学申请截止日：本科、硕士、博士、MBBS 与 CSC 奖学金窗口，及 CSCA 考试时间。',
     subtitle:
-      '中国大学每年两次主要入学：9 月（主入学，项目与奖学金最多）与 3 月。2027 年 9 月入学的申请期为 2026 年 11 月至 2027 年春——CSC 2027/28 截止日因国家渠道与院校而异，部分国家渠道于 2026 年 12 月截止，本科申请者需在 2026 年 11 月-2027 年 1 月完成 CSCA 考试。2027 年 3 月入学的申请截止约为 2026 年 9-12 月。',
+      '中国大学每年两次主要入学：9 月（主入学，项目与奖学金最多）与 3 月。2027 年 9 月入学的申请期为 2026 年 11 月至 2027 年春——CSC 2027/28 截止日因国家渠道与院校而异，部分国家渠道于 2026 年 12 月截止，本科申请者须按具体渠道的截止要求提交有效 CSCA 成绩。2027 年 3 月入学的申请截止约为 2026 年 9-12 月。',
     stats: [
       { value: '2027 年 9 月', label: '主入学' },
       { value: '2027 年 3 月', label: '次入学' },
@@ -339,12 +339,12 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
       { value: '2026 年 11-12 月', label: '启动大学申请' },
     ],
     quickAnswer:
-      '中国大学每年两次主要入学：9 月（主入学，项目与奖学金最多）与 3 月（次入学，多为硕士、中文与短期项目）。2027 年 9 月入学的滚动申请自 2026 年 11 月开放，竞争激烈的项目在 2027 年 3-4 月截止，CSC 2027/28 截止日因国家渠道与院校而异，部分国家渠道于 2026 年 12 月截止。本科申请者：CSC 奖学金及许多大学要求 CSCA 成绩——应在 2026 年 11 月、12 月或 2027 年 1 月场次完成考试（已确认日期见 CSCA 考试时间指南）。2027 年 3 月入学截止约为 2026 年 9-12 月。建议提前 9-12 个月规划。',
+      '中国大学每年两次主要入学：9 月（主入学，项目与奖学金最多）与 3 月（次入学，多为硕士、中文与短期项目）。2027 年 9 月入学的滚动申请自 2026 年 11 月开放，竞争激烈的项目在 2027 年 3-4 月截止，CSC 2027/28 截止日因国家渠道与院校而异，部分国家渠道于 2026 年 12 月截止。本科申请者：CSC 奖学金及许多大学要求 CSCA 成绩——应按具体渠道成绩提交截止日安排考试（1 月场次不一定适用所有渠道）。2027 年 3 月入学截止约为 2026 年 9-12 月。建议提前 9-12 个月规划。',
     keyTakeaways: [
       '每年两次入学：9 月（主）+ 3 月（次）',
       '2027 年 9 月入学：2026 年 11 月起滚动申请；竞争项目 2027 年 3-4 月截止',
       'CSC 2027/28 截止日因国家渠道与院校而异，部分国家渠道于 2026 年 12 月截止（因渠道与大学而异）',
-      '本科申请者：CSC 及许多大学需要 CSCA 成绩——下一批场次 2026 年 11/12 月、2027 年 1 月（见 https://cscaprep.academy/exam-dates）',
+      '本科申请者：CSC 及许多大学需要 CSCA 成绩——须在报名考试前核对申请渠道的成绩提交截止日（见 https://www.csca.cn/）',
       '2027 年 3 月入学截止通常在 2026 年 9-12 月',
       '提前 9-12 个月规划：调研 + 语言考试 + 文件 + 导师匹配',
     ],
@@ -361,7 +361,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
             items: [
               '**9 月（秋季）入学**——所有中国大学的主入学：项目最全、奖学金最多（CSC、省市）。申请自前一年 11 月（滚动）持续到夏季（次选大学的晚申）。提前 9-12 个月规划最稳妥。',
               '**3 月（春季）入学**——次入学，许多（但非全部）大学提供。春季名额多为硕士、中文与短期项目。截止日通常 9-12 月。春季可申请的奖学金较少（部分院校自费减免仍可用）。',
-              '**本科入学**——以 9 月为主。部分项目（尤其中文授课）接受 3 月入学，逐项目核实。**本科申请者：CSC 奖学金及许多大学要求 CSCA 成绩——下场场次见 https://cscaprep.academy/exam-dates。**',
+              '**本科入学**——以 9 月为主。部分项目（尤其中文授课）接受 3 月入学，逐项目核实。**本科申请者：CSC 奖学金及许多大学要求 CSCA 成绩——下场场次见 https://www.csca.cn/。**',
               '**硕士入学**——绝大多数大学以 9 月为主；部分也接受 3 月。硕士项目对入学时间更灵活。',
               '**博士入学**——多数大学仅 9 月。部分在导师有经费时提供春季博士入学。提前 6-9 个月邮件确认。',
               '**中文项目入学**——3 月 + 夏季 + 9 月（最灵活）。多数大学提供滚动录取，每隔数月开课。',
@@ -405,7 +405,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
           {
             type: 'callout',
             tone: 'warning',
-            text: '本科申请者应选择能在本渠道实际截止日前取得有效成绩单的 CSCA 场次。12 月或 1 月考试并不必然赶得上所有国家截止日。请核对考试及成绩发布时间：https://cscaprep.academy/exam-dates',
+            text: '本科申请者应选择能在本渠道实际截止日前取得有效成绩单的 CSCA 场次。孟加拉国 A 类 1 月 10 日截止，本科申请时须持有效成绩，若无明确例外则 1 月 23–24 日考试无法赶上。巴基斯坦 HEC 1 月 5 日当地时间 16:00 截止，但其通知提及 1 月考试，请向 HEC 确认成绩提交方式。请核对考试及成绩发布时间：https://www.csca.cn/',
           },
         ],
       },
@@ -557,7 +557,7 @@ export const chinaApplicationDeadlinesGuide: LocalizedGuide = {
       },
       {
         q: '2027 年 9 月入学的本科申请者需要 CSCA 吗？',
-        a: 'CSC 奖学金申请需要——许多大学直接录取也要求。数学全员必考；物理和/或化学取决于大学。2027 年 9 月入学应在 2026 年 11 月（11 月报名已于 2026 年 10 月 21 日截止）、12 月或 2027 年 1 月场次完成考试，确保成绩赶在截止前。完整日历：https://cscaprep.academy/exam-dates',
+        a: 'CSC 奖学金申请需要——许多大学直接录取也要求。数学全员必考；物理和/或化学取决于大学。1 月 23–24 日场次晚于孟加拉国 A 类 1 月 10 日截止日；巴基斯坦 HEC 虽提及 1 月场次，但仍须向其确认成绩提交安排。其他渠道是否接受之后出具的成绩须逐一核实。完整日历：https://www.csca.cn/',
       },
       {
         q: '申请后多久拿到录取？',

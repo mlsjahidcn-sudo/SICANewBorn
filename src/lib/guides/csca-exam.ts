@@ -33,13 +33,13 @@ export const cscaExamGuide: LocalizedGuide = {
       { value: 'RMB 450 / 700', label: '1 subject / 2+ subjects' },
     ],
     quickAnswer:
-      'The CSCA (China Scholastic Competency Assessment) is China\'s standardized, centrally-administered exam for international students applying to undergraduate (bachelor\'s) programs, effective from the 2026 intake. It is organized by the China Scholarship Council (CSC) and developed with Chinese university experts. Math is required for everyone; Physics and/or Chemistry depend on the university and program; Professional Chinese applies only to Chinese-taught programs. Every question is multiple choice, each subject is scored out of 100, and each university sets its own score cutoffs (there is no national pass mark). The exam runs 6 sittings a year, mainly online at home with a live proctor — November registration closed on 21 Oct 2026; next sittings 19–20 Dec 2026 and 23–24 Jan 2027.. Fees: RMB 450 for one subject, RMB 700 for two or more (official site: csca.cn). CSC scholarship undergraduate applicants must submit a score.',
+      'The CSCA (China Scholastic Competency Assessment) is China\'s standardized, centrally-administered exam for international students applying to undergraduate (bachelor\'s) programs, effective from the 2026 intake. It is organized by the China Scholarship Council (CSC) and developed with Chinese university experts. Math is required for everyone; Physics and/or Chemistry depend on the university and program; Professional Chinese applies only to Chinese-taught programs. Every question is multiple choice, each subject is scored out of 100, and each university sets its own score cutoffs (there is no national pass mark). The exam runs 6 sittings a year, mainly online at home with a live proctor — next scheduled sitting 23–24 January 2027. Fees: RMB 450 for one subject, RMB 700 for two or more (official site: csca.cn). CSC scholarship undergraduate applicants must submit a score.',
     keyTakeaways: [
       'CSCA is mandatory for most international bachelor\'s applicants from the 2026 intake — including CSC scholarship applicants',
       'Math is required for everyone; Physics and/or Chemistry depend on the university; Professional Chinese only for Chinese-taught programs',
       'All multiple choice; no calculators; each subject scored out of 100',
       'No national pass mark — each university sets its own cutoffs, so your target school defines your target score',
-      '6 sittings a year, mainly online at home with a live proctor; November registration closed on 21 Oct 2026; next sittings 19–20 Dec 2026 and 23–24 Jan 2027.',
+      '6 sittings a year, mainly online at home with a live proctor; next scheduled sitting 23–24 January 2027.',
       'Fees: RMB 450 (1 subject) / RMB 700 (2+ subjects); official site is csca.cn',
       'Applicants to Chinese-taught language programs may be exempt with a valid HSK 4; a qualifying HSK score can also waive the Professional Chinese subject',
     ],
@@ -158,7 +158,7 @@ export const cscaExamGuide: LocalizedGuide = {
         id: 'csca-dates',
         h2: 'CSCA exam dates and registration windows',
         intro:
-          'The CSCA runs 6 sittings per year, mainly online at home with a live proctor. November registration closed on 21 Oct 2026; next sittings 19–20 Dec 2026 and 23–24 Jan 2027. Further sittings are expected in March, April, and June 2027 — confirm on csca.cn.',
+          'The CSCA runs 6 sittings per year, mainly online at home with a live proctor. next scheduled sitting 23–24 January 2027. Further sittings are expected in March, April, and June 2027 — confirm on csca.cn.',
         blocks: [
           {
             type: 'table',
@@ -169,7 +169,7 @@ export const cscaExamGuide: LocalizedGuide = {
               ['December 2026 sitting', '19-20 Dec 2026'],
               ['January 2027 sitting', '23-24 Jan 2027'],
               ['Mar / Apr / Jun 2027 sittings', 'Exact dates TBA — announced per sitting on csca.cn'],
-              ['For a September 2027 intake', 'Sit November 2026 – January 2027 at the latest (CSC scholarship applicants: November 2026)'],
+              ['For a September 2027 intake', 'Choose a sitting that returns results before the applicable university or scholarship deadline.'],
             ],
           },
           {
@@ -177,7 +177,7 @@ export const cscaExamGuide: LocalizedGuide = {
             items: [
               '**Plan backwards from your intake** — university applications for September 2027 intake run roughly November 2026–June 2027; your CSCA score must exist before your application deadline, so sit the earliest sitting that works for you',
               '**Registration windows are per-sitting** — November registration closed on 21 Oct 2026; there is no general closing rule, so check each announcement',
-              '**Full calendar + reminders** — the per-sitting calendar with free practice tests lives on CSCA Prep: https://cscaprep.academy/exam-dates',
+              '**Official exam calendar** — verify test dates and registration at https://www.csca.cn/',
             ],
           },
           {
@@ -347,7 +347,7 @@ export const cscaExamGuide: LocalizedGuide = {
       },
       {
         q: 'When is the CSCA exam held?',
-        a: 'Six sittings a year, mainly online at home with a live proctor. November registration closed on 21 Oct 2026; next sittings 19–20 Dec 2026 and 23–24 Jan 2027., with further sittings in March, April, and June 2027. For a September 2027 intake, sit November 2026 – January 2027 at the latest — check csca.cn for the current calendar.',
+        a: 'Six sittings a year, mainly online at home with a live proctor. next scheduled sitting 23–24 January 2027, with further sittings in March, April, and June 2027. For September 2027, choose dates based on the applicable score deadline. January is too late for Bangladesh Type A (January 10 deadline); ask HEC Pakistan how it handles the January sitting. Verify at csca.cn.',
       },
       {
         q: 'Is there a pass mark for the CSCA?',
@@ -381,7 +381,7 @@ export const cscaExamGuide: LocalizedGuide = {
       },
       {
         name: 'Pick your session 4–6 months before intake',
-        text: 'Work backwards from your intake: September 2027-intake applicants should sit November 2026 – January 2027. CSC scholarship applicants must sit even earlier — CSC deadlines cluster January–April 2027 and do not move.',
+        text: 'Work backwards from your intake: September 2027 applicants must work back from the earliest applicable score deadline. Bangladesh Type A closes January 10, before the next January sitting; HEC Pakistan names the January sitting but applicants must verify score submission handling.',
       },
       {
         name: 'Register on the official portal',
@@ -415,7 +415,7 @@ export const cscaExamGuide: LocalizedGuide = {
     ctaContactLabel: 'Talk to a counselor',
     related: [
       {
-        href: 'https://cscaprep.academy/exam-dates',
+        href: 'https://www.csca.cn/',
         label: 'CSCA exam dates & registration windows',
         description: 'Which of the 5 yearly sessions to sit, and how to plan backwards from your intake.',
       },
@@ -469,7 +469,7 @@ export const cscaExamGuide: LocalizedGuide = {
       '数学全员必考；物理和/或化学取决于大学；专业中文仅限中文授课项目',
       '全选择题；禁用计算器；单科满分 100',
       '无全国及格线——各大学自划分数线，目标分数取决于目标院校',
-      '每年 6 场，居家线上、真人监考为主；下一批：2026 年 11 月 14-15 日（11 月报名已于 2026 年 10 月 21 日截止）、12 月 19-20 日、2027 年 1 月 23-24 日',
+      '每年 6 场，居家线上、真人监考为主；下一场已公布：2027 年 1 月 23-24 日',
       '费用：450 元（1 科）/ 700 元（2 科及以上）；官方网站 csca.cn',
       '中文授课语言项目申请者凭有效 HSK 4 可豁免；合格 HSK 成绩可免专业中文科目',
     ],
@@ -599,7 +599,7 @@ export const cscaExamGuide: LocalizedGuide = {
               ['2026 年 12 月场', '12 月 19-20 日'],
               ['2027 年 1 月场', '1 月 23-24 日'],
               ['2027 年 3 / 4 / 6 月场', '具体日期待定——逐场在 csca.cn 公布'],
-              ['对应 2027 年 9 月入学', '最迟 2027 年 1 月考完（CSC 奖学金申请者：2026 年 11 月）'],
+              ['对应 2027 年 9 月入学', '按实际申请渠道所要求的成绩提交截止日倒推考试'],
             ],
           },
           {
@@ -607,7 +607,7 @@ export const cscaExamGuide: LocalizedGuide = {
             items: [
               '**从入学时间倒推**——2027 年 9 月入学的大学申请约为 2026 年 11 月至 2027 年 6 月滚动进行；成绩须在申请截止前拿到，所以尽早选场',
               '**报名窗口逐场公布**——11 月窗口只有一周（10 月 15-21 日）；不存在统一截止规律，以每场公告为准',
-              '**完整日历与提醒**——逐场日历与免费模拟题见 CSCA Prep：https://cscaprep.academy/exam-dates',
+              '**官方考试日历**——核对考试和报名时间：https://www.csca.cn/',
             ],
           },
           {
@@ -777,7 +777,7 @@ export const cscaExamGuide: LocalizedGuide = {
       },
       {
         q: 'CSCA 什么时候考？',
-        a: '每年 6 场，以居家线上、真人监考为主。已确认：2026 年 11 月 14-15 日（11 月报名已于 2026 年 10 月 21 日截止）、12 月 19-20 日、2027 年 1 月 23-24 日，其后 3 月、4 月、6 月另有场次。对应 2027 年 9 月入学最迟 2027 年 1 月考完——最新日历以 csca.cn 为准。',
+        a: '每年 6 场，以居家线上、真人监考为主。已确认：2026 年 11 月 14-15 日（11 月报名已于 2026 年 10 月 21 日截止）、12 月 19-20 日、2027 年 1 月 23-24 日，其后 3 月、4 月、6 月另有场次。按具体申请渠道要求的成绩截止日安排考试；孟加拉国 A 类 1 月 10 日截止，晚于截止的 1 月考试不适用；巴基斯坦 HEC 提及 1 月场次，成绩提交安排须向 HEC 核实。最新日历以 csca.cn 为准。',
       },
       {
         q: 'CSCA 有及格线吗？',
@@ -845,7 +845,7 @@ export const cscaExamGuide: LocalizedGuide = {
     ctaContactLabel: '联系顾问',
     related: [
       {
-        href: 'https://cscaprep.academy/exam-dates',
+        href: 'https://www.csca.cn/',
         label: 'CSCA 考试时间与报名窗口',
         description: '每年 6 场该选哪场，以及如何从入学时间倒推规划。',
       },

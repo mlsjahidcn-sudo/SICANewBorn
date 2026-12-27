@@ -25,8 +25,8 @@ export const guideCards: LocalizedGuideCards = {
     {
       slug: 'csc-scholarship-deadlines-2027-2028', href: '/csc-scholarship-deadlines-2027-2028',
       icon: 'calendar-clock', category: 'listicle', title: 'CSC 2027/2028 deadlines by country',
-      subtitle: 'Official country deadlines, admission documents and bachelor’s CSCA reports. Bangladesh, Pakistan and Nigeria remain Check.',
-      readTime: '8 min read', highlight: 'Updated 28 October 2026',
+      subtitle: 'Official country deadlines, admission documents and bachelor’s CSCA reports. Bangladesh and Pakistan dates confirmed; Nigeria remains Check.',
+      readTime: '8 min read', highlight: 'Updated 27 December 2026',
     },
     // ───── Process guides (Phase 39a) ─────
     {
@@ -418,7 +418,7 @@ export const guideCards: LocalizedGuideCards = {
     },
     {
       slug: 'csca-exam-dates',
-      href: 'https://cscaprep.academy/exam-dates',
+      href: 'https://www.csca.cn/',
       icon: 'calendar-clock',
       category: 'listicle',
       title: 'CSCA exam dates & registration windows',
@@ -976,8 +976,8 @@ export const guideCards: LocalizedGuideCards = {
     {
       slug: 'csc-scholarship-deadlines-2027-2028', href: '/csc-scholarship-deadlines-2027-2028',
       icon: 'calendar-clock', category: 'listicle', title: 'CSC 2027/2028 各国截止日',
-      subtitle: '官方截止日、录取材料与本科 CSCA 成绩要求。孟加拉国、巴基斯坦、尼日利亚日期待查。',
-      readTime: '8 分钟阅读', highlight: '更新于 2026 年 10 月 28 日',
+      subtitle: '官方截止日、录取材料与本科 CSCA 成绩要求。孟加拉国与巴基斯坦日期已确认，尼日利亚待查。',
+      readTime: '8 分钟阅读', highlight: '更新于 2026 年 12 月 27 日',
     },
     // ───── Process guides (Phase 39a) ─────
     {
@@ -1369,7 +1369,7 @@ export const guideCards: LocalizedGuideCards = {
     },
     {
       slug: 'csca-exam-dates',
-      href: 'https://cscaprep.academy/exam-dates',
+      href: 'https://www.csca.cn/',
       icon: 'calendar-clock',
       category: 'listicle',
       title: 'CSCA 考试时间与报名窗口',

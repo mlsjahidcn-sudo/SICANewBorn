@@ -44,10 +44,10 @@ export const cscScholarshipGuide: LocalizedGuide = {
       }
     ],
     quickAnswer:
-      "There is no single CSC 2027/2028 deadline. Reviewed country notices close before 20 December 2026 (Timor-Leste), on 20 January 2027 (South Sudan), 29 January (Maldives), and 31 January at 23:59 (Singapore). Bangladesh, Pakistan and Nigeria remain [Check]. These routes require university admission/pre-admission evidence and a valid CSCA score report for bachelor’s applicants. Type B university deadlines are separate.",
+      "There is no single CSC 2027/2028 deadline. Reviewed country notices close before 20 December 2026 (Timor-Leste), on 20 January 2027 (South Sudan), 29 January (Maldives), and 31 January at 23:59 (Singapore). Pakistan HEC closes January 5 at 16:00 Pakistan time and Bangladesh closes January 10; Nigeria remains [Check]. Verify each route’s document and CSCA requirements. Type B university deadlines are separate.",
     keyTakeaways: [
       "Some 2027/2028 country channels close in December 2026; a general January–April estimate is not a safe deadline.",
-      "Four reviewed country dates are confirmed below. Bangladesh, Pakistan and Nigeria remain [Check]; do not reuse last year’s cutoff.",
+      "Six country dates are confirmed below, including Bangladesh and Pakistan. Nigeria remains [Check].",
       "University admission or pre-admission evidence is required in the reviewed notices, rather than merely expected.",
       "Bachelor’s applicants need a valid CSCA score report; confirm subjects and result timing for your route.",
       "Check university Type B deadlines separately and complete any local delivery as well as the CSC online submission.",
@@ -273,7 +273,7 @@ export const cscScholarshipGuide: LocalizedGuide = {
               "**Country/dispatching-authority route (commonly Type A):** follow the embassy, ministry or dispatching authority’s notice, including local delivery where required.",
               "**University route (Type B):** check the target university’s 2027/28 admission and scholarship notices; a separate admission application may be required. The country table does not cover every university.",
               "**Partner-institution or special-program route:** check the nominating organisation’s program-specific eligibility, document list and cutoff.",
-              "**Pakistan:** the 2027/28 date remains [Check] here. Monitor the new HEC and embassy notice instead of treating a previous December–January window as confirmed."
+              "**Pakistan:** HEC closes January 5, 2027, 16:00 Pakistan time; both HEC and CSC applications are required. HEC mentions the January CSCA sitting; ask how to provide the report."
             ]
           },
           {
@@ -330,7 +330,7 @@ export const cscScholarshipGuide: LocalizedGuide = {
       },
       {
         q: 'When does CSC open for the September 2027 intake?',
-        a: "Some country channels were already open in October 2026. Their deadlines differ: before 20 December 2026 for Timor-Leste, 20 January 2027 for South Sudan, 29 January for Maldives, and 31 January at 23:59 for Singapore. Bangladesh, Pakistan and Nigeria remain [Check] in the tracker. Type B universities set separate dates.",
+        a: "Some country channels were already open in October 2026. Their deadlines differ: before 20 December 2026 for Timor-Leste, 20 January 2027 for South Sudan, 29 January for Maldives, and 31 January at 23:59 for Singapore. Pakistan HEC closes January 5 at 16:00 local time and Bangladesh closes January 10; Nigeria remains [Check]. Type B universities set separate dates.",
       },
       {
         q: 'Do bachelor\'s applicants need the CSCA for CSC?',
@@ -421,10 +421,10 @@ export const cscScholarshipGuide: LocalizedGuide = {
       }
     ],
     quickAnswer:
-      "CSC 没有全球统一的 2027/2028 截止日。已查阅通知中，东帝汶要求在 2026 年 12 月 20 日之前提交；南苏丹为 2027 年 1 月 20 日，马尔代夫为 1 月 29 日，新加坡为 1 月 31 日 23:59。孟加拉国、巴基斯坦、尼日利亚保留 [待查]。这些渠道要求大学录取或预录取文件，本科申请者还须持有效 CSCA 成绩单；大学 Type B 另查校方通知。",
+      "CSC 没有全球统一的 2027/2028 截止日。已查阅通知中，东帝汶要求在 2026 年 12 月 20 日之前提交；南苏丹为 2027 年 1 月 20 日，马尔代夫为 1 月 29 日，新加坡为 1 月 31 日 23:59。巴基斯坦 HEC 1 月 5 日当地时间 16:00 截止，孟加拉国 1 月 10 日截止，尼日利亚待查；按本国渠道核对预录取和成绩要求；大学 Type B 另查校方通知。",
     keyTakeaways: [
       "2027/2028 国家渠道截止可能早在 2026 年 12 月，不要套用“1—4 月”。",
-      "下表四个国家日期已确认；孟加拉国、巴基斯坦、尼日利亚保持 [待查]，不沿用往年日期。",
+      "下表六个国家日期已确认，包括孟加拉国与巴基斯坦；尼日利亚待查。",
       "本次查阅的国家通知要求大学录取或预录取材料，不应再标记为“预计需要”。",
       "本科申请须持有效 CSCA 成绩；考试科目及出分时间须匹配目标专业与本国截止。",
       "大学 Type B 的入学与奖学金申请另有截止日；完成网申不一定等于完成本地递交。",
@@ -650,7 +650,7 @@ export const cscScholarshipGuide: LocalizedGuide = {
               "**国家受理渠道（常见 A 类）：**按使馆、派遣单位或部委通知申请；南苏丹和东帝汶还要求本地材料递交。",
               "**大学渠道（Type B）：**查目标大学 2027/28 招生及奖学金通知，可能需独立入学申请；本表不代表所有大学截止日。",
               "**合作机构或专项项目：**按提名单位与项目通知确认资格、材料和截止。",
-              "**巴基斯坦：**本表的 2027/28 日期保留 [待查]，关注 HEC 与使馆新通知，不套用去年 12—1 月的时间。"
+              "**巴基斯坦：**HEC 截止 2027 年 1 月 5 日当地时间 16:00，须同时提交 HEC 和 CSC；其通知提及 1 月 CSCA，成绩提交方式须向 HEC 确认。"
             ]
           },
           {
@@ -707,7 +707,7 @@ export const cscScholarshipGuide: LocalizedGuide = {
       },
       {
         q: '2027 年 9 月入学的 CSC 何时开放？',
-        a: "部分国家渠道已在 2026 年 10 月开放。东帝汶须在 2026 年 12 月 20 日之前提交；南苏丹为 2027 年 1 月 20 日，马尔代夫为 1 月 29 日，新加坡为 1 月 31 日 23:59。孟加拉国、巴基斯坦、尼日利亚日期保留 [待查]；大学 Type B 日期另查。",
+        a: "部分国家渠道已在 2026 年 10 月开放。东帝汶须在 2026 年 12 月 20 日之前提交；南苏丹为 2027 年 1 月 20 日，马尔代夫为 1 月 29 日，新加坡为 1 月 31 日 23:59。孟加拉国 1 月 10 日、巴基斯坦 HEC 1 月 5 日当地时间 16:00 截止，尼日利亚待查；大学 Type B 日期另查。",
       },
       {
         q: '本科申请者需要 CSCA 吗？',

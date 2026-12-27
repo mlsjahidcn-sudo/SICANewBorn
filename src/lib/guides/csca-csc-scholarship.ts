@@ -251,7 +251,7 @@ export const cscaCscScholarshipGuide: LocalizedGuide = {
         description: 'Coverage, categories, channels, and the full application process.',
       },
       {
-        href: 'https://cscaprep.academy/exam-dates',
+        href: 'https://www.csca.cn/',
         label: 'CSCA exam dates & registration windows',
         description: 'The session lattice behind the January–April crunch.',
       },
@@ -501,7 +501,7 @@ export const cscaCscScholarshipGuide: LocalizedGuide = {
         description: '覆盖、类别、渠道与完整申请流程。',
       },
       {
-        href: 'https://cscaprep.academy/exam-dates',
+        href: 'https://www.csca.cn/',
         label: 'CSCA 考试时间与报名窗口',
         description: '1-4 月挤压背后的场次格子。',
       },

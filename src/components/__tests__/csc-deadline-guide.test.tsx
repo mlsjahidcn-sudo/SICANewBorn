@@ -10,13 +10,15 @@ async function showGuide(locale: 'en' | 'zh'): Promise<ReturnType<typeof render>
 }
 
 describe('CSC 2027/2028 deadline and document guide', () => {
-  it('preserves the four notice deadlines and leaves unpublished dates unknown', () => {
+  it('preserves published deadlines and leaves unpublished dates unknown', () => {
     expect(cscCountryDeadlines.filter((row) => row.status === 'confirmed').map((row) => [row.country.en, row.deadline])).toEqual([
-      ['Timor-Leste', '2026-12-20'], ['South Sudan', '2027-01-20'], ['Maldives', '2027-01-29'], ['Singapore', '2027-01-31'],
+      ['Timor-Leste', '2026-12-20'], ['South Sudan', '2027-01-20'], ['Maldives', '2027-01-29'], ['Singapore', '2027-01-31'], ['Bangladesh', '2027-01-10'], ['Pakistan', '2027-01-05'],
     ]);
     expect(cscCountryDeadlines[0].before).toBe(true);
+    expect(cscCountryDeadlines.find(row => row.country.en === 'Bangladesh')?.submission.en).toContain('January 23–24 exam is too late');
+    expect(cscCountryDeadlines.find(row => row.country.en === 'Pakistan')?.submission.en).toContain('confirm how and when');
     expect(cscCountryDeadlines.filter((row) => row.status === 'check').map((row) => [row.country.en, row.deadline])).toEqual([
-      ['Bangladesh', null], ['Pakistan', null], ['Nigeria', null],
+      ['Nigeria', null],
     ]);
   });
 
@@ -30,6 +32,10 @@ describe('CSC 2027/2028 deadline and document guide', () => {
     }
     expect(table).toHaveTextContent(locale === 'en' ? 'Before 2026-12-20' : '早于 2026-12-20');
     expect(table).toHaveTextContent('23:59');
+    expect(table).toHaveTextContent('2027-01-10');
+    expect(table).toHaveTextContent('2027-01-05');
+    expect(table).toHaveTextContent('16:00');
+    expect(table).not.toHaveTextContent('undefined');
     expect(guideCards[locale].some((card) => card.href === CSC_DEADLINES_PATH)).toBe(true);
   });
 
