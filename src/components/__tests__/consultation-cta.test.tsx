@@ -72,4 +72,18 @@ describe('ConsultationCta — consultation only', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByText(/Get the kit/i)).not.toBeInTheDocument();
   });
+
+  it('preserves contextual attribution in the mobile CTA', () => {
+    render(<ConsultationCta variant="mobile" slug="march-2027-intake-china" sourcePage="/march-2027-intake-china" />);
+    const link = screen.getByRole('link', { name: /Book a free consultation/i });
+    expect(link).toHaveAttribute('href', '/counselling?from=march-2027-intake-china&sourcePage=%2Fmarch-2027-intake-china#book');
+    link.click();
+    expect(trackMock).toHaveBeenCalledWith('apply_click', expect.objectContaining({location: 'consult_march-2027-intake-china'}));
+  });
+
+  it('renders guide-specific consultation copy', () => {
+    render(<ConsultationCta title="Find affordable language options" body="Bring your budget." />);
+    expect(screen.getByRole('heading', {name:'Find affordable language options'})).toBeVisible();
+    expect(screen.getByText('Bring your budget.')).toBeVisible();
+  });
 });

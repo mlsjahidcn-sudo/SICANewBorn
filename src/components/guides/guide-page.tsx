@@ -245,6 +245,8 @@ export interface GuidePageProps {
    * for now this prop is reserved and the slot renders nothing).
    */
   showConsultationCta?: boolean;
+  /** Add a tracked hero CTA and sticky mobile booking action on high-intent guides. */
+  showProminentConsultationCta?: boolean;
 }
 
 /**
@@ -272,6 +274,7 @@ export async function GuidePage({
   breadcrumbLabel,
   showCscaPrepCallout,
   showConsultationCta,
+  showProminentConsultationCta = false,
 }: GuidePageProps) {
   const locale = requestedLocale ?? await getServerLocale();
   const zh = locale === 'zh';
@@ -293,6 +296,7 @@ export async function GuidePage({
   // on every GuidePage by default (the site's single conversion
   // goal). The explicit prop can turn it off for a specific page.
   const showConsult = showConsultationCta ?? true;
+  const prominentConsult = showConsult && showProminentConsultationCta;
 
   // Article schema for E-E-A-T signals
   const articleSchema = {
@@ -375,7 +379,7 @@ export async function GuidePage({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8]">
+    <div className={`min-h-screen bg-[#FAFAF8]${prominentConsult ? ' pb-20 lg:pb-0' : ''}`}>
       {/* JSON-LD: Article + FAQPage + HowTo + BreadcrumbList. Inlined
           so crawlers pick them up in the initial HTML response, no
           JS required. */}
@@ -456,6 +460,8 @@ export async function GuidePage({
               {zh ? '最近核查：' : 'Last updated: '}<time dateTime={guide.updatedAt ?? guide.publishedAt}>{guide.updatedAt ?? guide.publishedAt}</time>
             </p>}
           </div>
+
+          {prominentConsult && <div className="mt-6"><ConsultationCta variant="hero" slug={pathSegment} sourcePage={resolvedUrlPath} /></div>}
 
           {/* Hero stats — at-a-glance numbers near the top, also useful
               for AI engines summarizing the page. */}
@@ -582,7 +588,7 @@ export async function GuidePage({
 
           {/* Phase 147 (Task 7): the free-consultation conversion
               block — renders on every GuidePage by default. */}
-          {showConsult && <ConsultationCta slug={pathSegment} sourcePage={resolvedUrlPath} />}
+          {showConsult && <ConsultationCta slug={pathSegment} sourcePage={resolvedUrlPath} title={prominentConsult ? guide.ctaTitle : undefined} body={prominentConsult ? guide.ctaSubtitle : undefined} />}
 
           {/* FAQ */}
           <section id="faq" className="scroll-mt-24">
@@ -693,6 +699,7 @@ export async function GuidePage({
           </div>
         </div>
       </section>
+      {prominentConsult && <ConsultationCta variant="mobile" slug={pathSegment} sourcePage={resolvedUrlPath} />}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { slugify } from '@/lib/catalog-mappers';
 import { SITE_URL } from '@/lib/site-url';
 import { PUBLIC_WEBINAR_ENABLED } from '@/lib/webinar-config';
 import { resolveRouteLastmod } from '@/lib/sitemap-lastmod';
+import { phaseOneSlugs, REVIEWED } from '@/lib/guides/phase-one';
 interface SitemapEntry {
   slug: string;
   updated_at?: string;
@@ -117,6 +118,7 @@ export async function loadSitemapParts(): Promise<{
 
   // Programmatic SEO landing pages (static, high-intent long-tail)
   const landingPages: MetadataRoute.Sitemap = [
+    ...phaseOneSlugs.map((slug) => ({ url: `${SITE_URL}/${slug}`, lastModified: REVIEWED, changeFrequency: 'weekly' as const, priority: 0.85 })),
     { url: `${SITE_URL}/best-universities-china`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/best-universities-in-beijing`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/best-universities-in-shanghai`, changeFrequency: 'monthly', priority: 0.8 },
