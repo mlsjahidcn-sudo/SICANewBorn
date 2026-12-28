@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
+import { UniversityLogoImage } from '@/components/university-logo-image';
 
 interface UniversityLogoProps {
   src: string;
@@ -10,17 +9,7 @@ interface UniversityLogoProps {
 }
 
 export default function UniversityLogo({ src, variant = 'card', className = '' }: UniversityLogoProps) {
-  const [hasError, setHasError] = useState(false);
-
-  // No logo URL — don't render anything
-  if (!src || !src.startsWith('http')) {
-    return null;
-  }
-
-  // Image failed to load — don't render anything
-  if (hasError) {
-    return null;
-  }
+  if (!src) return null;
 
   const isCard = variant === 'card';
   const isDirectory = variant === 'directory';
@@ -28,7 +17,6 @@ export default function UniversityLogo({ src, variant = 'card', className = '' }
   // Card logos sit on listing cards. Detail logos are a square white plate.
   // Directory logos stay circular overlays. Sidebar logos are the small plate
   // used beside a university name.
-  // next.config.ts allows all remote hostnames.
   const size = isCard ? 48 : isSidebar ? 48 : 88;
 
   return (
@@ -44,22 +32,11 @@ export default function UniversityLogo({ src, variant = 'card', className = '' }
         className,
       ].join(' ')}
     >
-      <Image
+      <UniversityLogoImage
         src={src}
         alt="University logo"
-        width={size}
-        height={size}
-        // Phase 129++: drop `unoptimized` so Next/Image can resize the
-        // 1024px source PNG down to the actual display size (48-88px)
-        // and reformat to WebP/AVIF. The previous `unoptimized` made
-        // every <img> download the full 1024px asset — directly the
-        // PageSpeed "resource load > 10% LCP" warning, since the home
-        // hero strip + /universities listings + compare pages all
-        // show multiple logos above the fold.
-        // cdn.urongda.com is on the next.config.ts remotePatterns
-        // allowlist (Phase 91), so the optimizer can proxy it.
+        size={size}
         sizes={isCard || isSidebar ? '48px' : isDirectory ? '64px' : '88px'}
-        quality={75}
         className={
           isCard
             ? 'h-12 w-12 object-contain'
@@ -69,7 +46,6 @@ export default function UniversityLogo({ src, variant = 'card', className = '' }
                 ? 'h-9 w-9 object-contain'
                 : 'h-14 w-14 object-contain'
         }
-        onError={() => setHasError(true)}
       />
     </div>
   );

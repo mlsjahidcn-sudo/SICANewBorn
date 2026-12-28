@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { UniversityLogoImage } from '@/components/university-logo-image';
 import Link from 'next/link';
 import { ArrowRight, Award, GraduationCap, MapPin } from 'lucide-react';
 import {
@@ -92,21 +92,13 @@ function UniversityCard({
       href={`/universities/${university.slug}`}
       className="group flex items-center gap-3 border border-gray-200 bg-white p-4 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#9B1B30] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9B1B30]"
     >
-      {university.logo ? (
-        <Image
-          src={university.logo}
-          alt=""
-          width={48}
-          height={48}
-          loading="lazy"
-          sizes="48px"
-          className="h-12 w-12 shrink-0 border border-gray-200 bg-white object-contain"
-        />
-      ) : (
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-gray-200 bg-[#F3F4F6]">
-          <GraduationCap className="h-5 w-5 text-[#1B2A4A]" />
-        </div>
-      )}
+      <UniversityLogoImage
+        src={university.logo}
+        alt=""
+        size={48}
+        sizes="48px"
+        className="h-12 w-12 shrink-0 border border-gray-200 bg-white object-contain"
+      />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <h3 className="line-clamp-2 text-sm font-bold text-[#1B2A4A] group-hover:text-[#9B1B30]">

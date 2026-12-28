@@ -15,8 +15,9 @@ const baseConfig: NextConfig = {
   images: {
     // Phase 91: explicit host allowlist (was `hostname: '*'`, which let
     // the Next image optimizer proxy arbitrary hosts). Verified against
-    // production data 2026-09-15: universities.logo → cdn.urongda.com +
-    // static-data.gaokao.cn; universities.image → static-data.gaokao.cn +
+    // production data 2026-12-28: the legacy logo CDN has been retired.
+    // universities.logo → university-media Storage + static-data.gaokao.cn;
+    // universities.image → static-data.gaokao.cn +
     // images.unsplash.com; news_posts.cover_image → i.imgur.com; static
     // seed fallbacks → studyinchina.csc.edu.cn; documents / admission
     // notices / partner fee proofs render from signed URLs on the
@@ -24,7 +25,7 @@ const baseConfig: NextConfig = {
     // browser anyway). When an admin starts using a new external image
     // host, add it to this list.
     remotePatterns: [
-      { protocol: 'https', hostname: 'cdn.urongda.com' },
+      // Retired CDN: reject stale crawler optimization requests before fetching.
       { protocol: 'https', hostname: 'static-data.gaokao.cn' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'studyinchina.csc.edu.cn' },
