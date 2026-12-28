@@ -61,9 +61,8 @@ export interface University {
 // shortlist of strong engineering / science / aerospace
 // schools with CSC scholarship coverage). Added to the static
 // fallback so the webinar page renders them without a DB query.
-// Logos are the urongda CDN pattern (per [[urongda-cdn-logo-pattern]]):
-//   https://cdn.urongda.com//images/normal/medium/{slug}-logo-1024px.png
-// (note the double slash).
+// Logos use the verified, already-compressed SICA university-media bucket,
+// matching the canonical university records. The old CDN is retired.
 //
 // Declared ABOVE the `universities` array so the spread below
 // can pick it up. The empty-string gallery is intentional — the
@@ -93,7 +92,7 @@ const FEATURED_WEBINAR_UNIVERSITIES: University[] = [
     intakeCn: '九月',
     disciplines: ['Engineering', 'Science', 'Architecture', 'Management', 'Arts'],
     image: '/hero-bg.jpg',
-    logo: 'https://cdn.urongda.com//images/normal/medium/south-china-university-of-technology-logo-1024px.png',
+    logo: 'https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/universities/south-china-university-of-technology/logo.webp',
     qsRanking: '287',
     qsWorldRanking: 287,
     tags: ['985', '211', 'Double First-Class', 'Engineering'],
@@ -130,7 +129,7 @@ const FEATURED_WEBINAR_UNIVERSITIES: University[] = [
     intakeCn: '九月',
     disciplines: ['Engineering', 'Computer Science', 'Management'],
     image: '/hero-bg.jpg',
-    logo: 'https://cdn.urongda.com//images/normal/medium/uestc-university-logo-1024px.png',
+    logo: 'https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/universities/university-of-electronic-science-and-technology-of-china/logo.webp',
     qsRanking: '300',
     qsWorldRanking: 300,
     tags: ['985', '211', 'Double First-Class', 'Electronics'],
@@ -167,7 +166,7 @@ const FEATURED_WEBINAR_UNIVERSITIES: University[] = [
     intakeCn: '九月',
     disciplines: ['Engineering', 'Computer Science', 'Science'],
     image: '/hero-bg.jpg',
-    logo: 'https://cdn.urongda.com//images/normal/medium/hitsz-university-logo-1024px.png',
+    logo: 'https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/universities/harbin-institute-of-technology-shenzhen/logo.webp',
     qsRanking: '252',
     qsWorldRanking: 252,
     tags: ['985', '211', 'Double First-Class', 'Engineering'],
@@ -204,7 +203,7 @@ const FEATURED_WEBINAR_UNIVERSITIES: University[] = [
     intakeCn: '九月',
     disciplines: ['Medicine', 'Science', 'Engineering', 'Arts', 'Law'],
     image: '/hero-bg.jpg',
-    logo: 'https://cdn.urongda.com//images/normal/medium/sichuan-university-logo-1024px.png',
+    logo: 'https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/universities/sichuan-university/logo.webp',
     qsRanking: '211',
     qsWorldRanking: 211,
     tags: ['985', '211', 'Double First-Class', 'Comprehensive'],
@@ -241,7 +240,7 @@ const FEATURED_WEBINAR_UNIVERSITIES: University[] = [
     intakeCn: '九月',
     disciplines: ['Engineering', 'Aviation', 'Aerospace', 'Computer Science', 'Management'],
     image: '/hero-bg.jpg',
-    logo: 'https://cdn.urongda.com//images/normal/medium/nuaa-university-logo-1024px.png',
+    logo: 'https://wbzdwwvtbaftjxecgdxk.supabase.co/storage/v1/object/public/university-media/universities/nanjing-university-of-aeronautics-and-astronautics/logo.webp',
     qsRanking: '442',
     qsWorldRanking: 442,
     tags: ['211', 'Double First-Class', 'Aerospace'],

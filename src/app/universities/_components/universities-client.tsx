@@ -386,7 +386,7 @@ export default function UniversitiesClient({ initialResult }: UniversitiesClient
                 </div>
 
                 <div className="flex items-center justify-between px-5 py-2.5 bg-[#FAFAF8] border-b border-gray-100">
-                  <div className={`flex items-center gap-2 ${uni.logo && uni.logo.startsWith('http') ? 'pl-24' : ''}`}>
+                  <div className={`flex items-center gap-2 ${uni.logo ? 'pl-24' : ''}`}>
                     <span className="inline-flex items-center gap-1.5 bg-[#9B1B30] text-white text-xs font-bold px-2.5 py-1 rounded-none">
                       #{uni.ranking} {t('uni.inChina')}
                     </span>
