@@ -291,17 +291,12 @@ export async function POST(request: NextRequest) {
             continue;
           }
 
-          // student_documents row. We use the new partner_students.id
-          // for partner_student_id (link to the student we just
-          // created) and the new partner_applications.id for
-          // application_id (so the doc shows up on the application
-          // detail page). No student_profiles row exists for public
-          // submissions yet — the admin can promote the student to
-          // a real profile later (Phase D link-profile endpoint).
+          // application_id references student_applications. Public submissions
+          // create partner_applications, just like the partner document flow.
           const { error: docErr } = await service.from('student_documents').insert({
             id: documentId,
             partner_student_id: studentId,
-            application_id: applicationId,
+            partner_application_id: applicationId,
             document_type_id: CATEGORY_TO_DOC_TYPE_ID[category],
             name: file.name,
             category,
