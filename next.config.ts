@@ -279,6 +279,7 @@ const baseConfig: NextConfig = {
         // well-known URLs. The second path is the newer single-file
         // location some clients probe first — same document.
         { source: '/.well-known/mcp/server-card.json', destination: '/api/mcp/server-card' },
+        { source: '/.well-known/mcp/server-card', destination: '/api/mcp/server-card' },
         { source: '/.well-known/mcp.json', destination: '/api/mcp/server-card' },
       ],
     };

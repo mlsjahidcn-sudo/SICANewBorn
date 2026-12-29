@@ -40,15 +40,15 @@ export function GET(): Response {
     '# SICA — https://studyinchina.academy',
     '# Content-Signal declares how this content may be used by AI systems:',
     '# searchable and quotable in AI answers, not licensed for model training.',
-    'Content-Signal: search=yes, ai-train=no',
     '',
     'User-agent: *',
+    'Content-Signal: search=yes, ai-train=no, ai-input=yes',
     'Allow: /',
     ...DEFAULT_DISALLOW.map((path) => `Disallow: ${path}`),
   ];
 
   for (const agent of AI_USER_AGENTS) {
-    lines.push('', `User-agent: ${agent}`, 'Allow: /', ...AI_DISALLOW.map((path) => `Disallow: ${path}`));
+    lines.push('', `User-agent: ${agent}`, 'Content-Signal: search=yes, ai-train=no, ai-input=yes', 'Allow: /', ...AI_DISALLOW.map((path) => `Disallow: ${path}`));
   }
 
   lines.push('', `Sitemap: ${SITE_URL}/sitemap.xml`, '');

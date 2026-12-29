@@ -23,6 +23,20 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe('catalog search interaction', () => {
+  it('exposes a read-only declarative WebMCP browse tool', () => {
+    const { input, onSearch } = setup();
+    const form = screen.getByRole('search');
+    expect(form).toHaveAttribute('toolname', 'browse_programs_catalog');
+    expect(form).toHaveAttribute('toolautosubmit');
+    expect(form).toHaveAttribute('method', 'get');
+    expect(form).toHaveAttribute('action', '/programs');
+    expect(input).toHaveAttribute('toolparamdescription');
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'agentInvoked', { value: true });
+    fireEvent(form, event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onSearch).not.toHaveBeenCalled();
+  });
   it('waits for input focus before requesting suggestions for a server-rendered query', async () => {
     vi.useFakeTimers();
     render(<I18nProvider initialLocale="en"><CatalogSearchBox query={{ ...query, q: 'CS' }} onSearch={vi.fn()} /></I18nProvider>);

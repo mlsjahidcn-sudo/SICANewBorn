@@ -15,6 +15,7 @@ function setModelContext(value: unknown): void {
 
 afterEach(() => {
   setModelContext(undefined);
+  Object.defineProperty(document, 'modelContext', { configurable: true, writable: true, value: undefined });
   vi.unstubAllGlobals();
 });
 
@@ -41,6 +42,22 @@ describe('WebMcpTools', () => {
       expect(tool.inputSchema).toMatchObject({ type: 'object' });
       expect(typeof tool.execute).toBe('function');
     }
+  });
+
+  it('prefers the modern document context and waits for async registrations', async () => {
+    const legacy = vi.fn();
+    const unregister = vi.fn();
+    const modern = vi.fn(async () => ({ unregister }));
+    const waitForToolsUntil = vi.fn((_promise: Promise<unknown>) => undefined);
+    setModelContext({ registerTool: legacy });
+    Object.defineProperty(document, 'modelContext', { configurable: true, writable: true, value: { registerTool: modern, waitForToolsUntil } });
+    const view = render(<WebMcpTools />);
+    expect(modern).toHaveBeenCalledTimes(4);
+    expect(legacy).not.toHaveBeenCalled();
+    expect(waitForToolsUntil).toHaveBeenCalledTimes(1);
+    await waitForToolsUntil.mock.calls[0][0];
+    view.unmount();
+    expect(unregister).toHaveBeenCalledTimes(4);
   });
 
   it('does nothing at all when the browser has no WebMCP', () => {
